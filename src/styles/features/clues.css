@@ -336,6 +336,10 @@
   white-space: nowrap;
 }
 
+.multi-clue-dialog footer .ui-button:only-child {
+  margin-inline-start: auto;
+}
+
 @media (max-width: 620px) {
   .multi-clue-dialog footer {
     align-items: stretch;

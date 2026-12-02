@@ -400,7 +400,7 @@
 .game-segment {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(var(--seg-count, 2), minmax(0, 1fr));
   padding: 4px;
   border-radius: var(--radius-round);
   background: var(--color-surface-inset);
@@ -411,8 +411,12 @@
   width: 240px;
 }
 
-.game-world[data-desktop] .game-segment--wide {
-  width: 276px;
+.game-segment--mailbox {
+  --seg-count: 3;
+}
+
+.game-world[data-desktop] .game-segment--mailbox {
+  width: 348px;
 }
 
 .game-segment__thumb {
@@ -420,7 +424,7 @@
   top: 4px;
   bottom: 4px;
   left: 4px;
-  width: calc(50% - 4px);
+  width: calc((100% - 8px) / var(--seg-count, 2));
   border-radius: var(--radius-round);
   background: linear-gradient(
     180deg,
@@ -452,6 +456,10 @@
 
 .game-segment [role="tab"][data-state="active"] {
   color: var(--color-on-accent);
+}
+
+.game-segment--mailbox [role="tab"] {
+  padding-inline: clamp(4px, 2vw, 12px);
 }
 
 .game-tabs__list:not([aria-orientation="vertical"]) {

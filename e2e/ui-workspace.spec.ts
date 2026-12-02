@@ -63,7 +63,7 @@ for (const width of [390, 1100, 1366, 1920]) {
     await expect(page.locator(".notification-letter").first()).toBeVisible();
     const tabs = page.getByRole("tablist");
     await expect(tabs).toHaveAttribute("aria-orientation", "horizontal");
-    for (const name of ["旅途来信", "星海信笺", "旅途来信"]) {
+    for (const name of ["旅途来信", "星海信笺", "场次线索", "旅途来信"]) {
       const tab = page.getByRole("tab", { name: new RegExp(name) });
       await tab.click();
       await expect(tab).toHaveAttribute("aria-selected", "true");

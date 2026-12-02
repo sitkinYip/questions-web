@@ -306,6 +306,12 @@
   gap: 12px;
 }
 
+.mailbox-pagination {
+  display: flex;
+  justify-content: center;
+  margin-block: var(--space-4);
+}
+
 /* L1 极光玻璃来信卡（带鸿蒙沉浸光斑） */
 .mailbox-row.notification-letter {
   position: relative;

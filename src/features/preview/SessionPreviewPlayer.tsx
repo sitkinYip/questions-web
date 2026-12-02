@@ -369,9 +369,10 @@ export function SessionPreviewPlayer({
           <h2>星海信笺</h2>
           <StarLettersView
             letters={selectStarLetters([assignment])}
-            onOpen={(letter) => {
-              const id = decodeURIComponent(letter.href.split("/").at(-1)!);
-              const entry = value.narratives.find((item) => item.id === id);
+            onOpen={({ contentId }) => {
+              const entry = value.narratives.find(
+                (item) => item.id === contentId,
+              );
               if (entry) {
                 flow.reset();
                 setNarrative(entry);

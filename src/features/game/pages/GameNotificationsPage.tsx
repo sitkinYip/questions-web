@@ -3,6 +3,7 @@ import { WorkspaceTabs } from "@/components/ui/WorkspaceTabs";
 import { Tabs } from "radix-ui";
 import { useSearchParams } from "react-router-dom";
 import { StarLetters } from "@/features/mailbox/StarLetters";
+import { SessionClues } from "@/features/mailbox/SessionClues";
 import { uiCopy } from "@/config/ui-copy";
 import { Button } from "@/components/ui/Button";
 import { RichContent } from "@/features/content/RichContent";
@@ -65,11 +66,16 @@ function DesktopLetterReader({ note }: { note: GameNotification }) {
 export function GameNotificationsPage() {
   const isDesktop = useDesktopLayout();
   const [params, setParams] = useSearchParams();
-  const tab = params.get("tab") === "stars" ? "stars" : "journey";
+  const requestedTab = params.get("tab");
+  const tab =
+    requestedTab === "stars" || requestedTab === "clues"
+      ? requestedTab
+      : "journey";
   const query = useGameNotifications();
   const items = query.data?.items ?? [];
   const unreadIds = items.filter((item) => !item.readAt).map((item) => item.id);
   const unread = unreadIds.length;
+  const showUnreadActions = tab !== "clues";
   const read = useGameReadNotifications();
   const clearUnread = () => read.mutate({ ids: unreadIds, bulk: true });
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -81,24 +87,30 @@ export function GameNotificationsPage() {
       className="mailbox-panel"
       value={tab}
       onValueChange={(value) =>
-        setParams(value === "stars" ? { tab: "stars" } : {}, {
-          replace: true,
-        })
+        setParams(
+          (current) => {
+            const next = new URLSearchParams(current);
+            if (value === "journey") next.delete("tab");
+            else next.set("tab", value);
+            return next;
+          },
+          { replace: true },
+        )
       }
     >
       <div className="game-page-head">
         <GameUnreadHeading
           title={uiCopy.gameNavigation.notifications}
-          unread={unread}
+          unread={showUnreadActions ? unread : 0}
           pending={read.isPending}
           onClear={clearUnread}
         />
         <Tabs.List
-          className="game-segment game-segment--wide"
-          aria-label={uiCopy.gameNotificationsPage.eyebrow}
+          className="game-segment game-segment--mailbox"
+          aria-label={uiCopy.gameNavigation.notifications}
           style={
             {
-              "--seg-index": tab === "journey" ? 0 : 1,
+              "--seg-index": ["journey", "stars", "clues"].indexOf(tab),
             } as CSSProperties
           }
         >
@@ -108,10 +120,11 @@ export function GameNotificationsPage() {
             {unread > 0 ? ` · ${unread}` : ""}
           </Tabs.Trigger>
           <Tabs.Trigger value="stars">{uiCopy.mailbox.stars}</Tabs.Trigger>
+          <Tabs.Trigger value="clues">{uiCopy.mailbox.clues}</Tabs.Trigger>
         </Tabs.List>
       </div>
 
-      {read.isError && unread > 0 && (
+      {showUnreadActions && read.isError && unread > 0 && (
         <GameFailure error={read.error} retry={clearUnread} />
       )}
 
@@ -157,7 +170,10 @@ export function GameNotificationsPage() {
       </Tabs.Content>
 
       <Tabs.Content value="stars">
-        <StarLetters />
+        {tab === "stars" && <StarLetters />}
+      </Tabs.Content>
+      <Tabs.Content value="clues">
+        {tab === "clues" && <SessionClues />}
       </Tabs.Content>
     </WorkspaceTabs>
   );

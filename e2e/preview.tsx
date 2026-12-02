@@ -52,6 +52,10 @@ gameApi.assignments = async () => ({
 });
 gameApi.rewards = async () => ({ items: makeRewards() });
 gameApi.notifications = async () => ({ items: notices });
+gameApi.mailboxArchive = async (category) =>
+  category === "star_letters"
+    ? { category: "star_letters", items: [], nextCursor: null }
+    : { category: "session_clues", items: [], nextCursor: null };
 gameApi.readNotification = async (id) => {
   const note = notices.find((item) => item.id === id);
   if (note) note.readAt = new Date().toISOString();

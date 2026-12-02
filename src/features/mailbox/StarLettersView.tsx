@@ -1,23 +1,19 @@
 import { SparkleIcon } from "@phosphor-icons/react";
 import { formatGameDate } from "@/features/game/game-presentation";
-import { uiCopy } from "@/config/ui-copy";
+import type { StarLetterArchiveItem } from "@/api/game.contracts";
 import { MailboxRow } from "./MailboxRow";
-import type { StarLetter } from "./star-letters";
 
 export function StarLettersView({
   letters,
   onOpen,
 }: {
-  letters: readonly StarLetter[];
-  onOpen: (letter: StarLetter) => void;
+  letters: readonly StarLetterArchiveItem[];
+  onOpen: (letter: StarLetterArchiveItem) => void;
 }) {
   return (
     <div className="mailbox-list">
       {letters.map((letter) => {
-        const finale =
-          letter.title === uiCopy.mailbox.finale &&
-          !!letter.sessionTitle &&
-          letter.description === letter.sessionTitle;
+        const finale = letter.origin === "finale";
         const title = finale ? letter.sessionTitle : letter.title;
         const source = finale ? letter.title : letter.sessionTitle;
         const summary = letter.description.trim();

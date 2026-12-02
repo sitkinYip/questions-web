@@ -39,5 +39,9 @@ it("collects unlocked letters and blessings, deduplicates finales within a sessi
   );
   assignment.clues = [];
   expect(selectStarLetters([{ ...assignment, status: "active" }])).toEqual([]);
-  expect(selectStarLetters([assignment])[0].href).toContain("/content/letter");
+  expect(selectStarLetters([assignment])[0]).toMatchObject({
+    assignmentId: assignment.id,
+    contentId: "letter",
+    origin: "finale",
+  });
 });

@@ -683,6 +683,26 @@ function createInitialState() {
             buttonText: "重温信笺",
           },
         },
+        {
+          id: "clue-echo-combination",
+          source: "session",
+          definitionId: "clue-echo-combination",
+          question: "",
+          sessionLevel: "",
+          trigger: "session_completed",
+          kind: "text",
+          position: 2,
+          narrative: "",
+          autoPlay: false,
+          unlockedAt: iso(-60 * 22),
+          content: {
+            title: "冬夜回响的组合线索",
+            text: "把极光环和第二题的坐标叠在一起，星图就会指向北方。",
+            url: "",
+            imageUrls: [],
+            buttonText: "收起线索",
+          },
+        },
       ],
     },
 
@@ -958,6 +978,124 @@ function toSummary(assignment) {
     maxLevel: assignment.maxLevel,
     completedLevels: assignment.completedLevels,
     totalLevels: assignment.totalLevels,
+  };
+}
+
+function mockCombination(assignment) {
+  if (assignment?.status !== "completed" || assignment.totalLevels < 2)
+    return null;
+  const clue = assignment.clues
+    .filter(
+      (value) =>
+        value.source === "session" &&
+        value.kind === "text" &&
+        value.trigger === "session_completed" &&
+        !value.sessionLevel &&
+        value.unlockedAt,
+    )
+    .toSorted((a, b) => a.position - b.position || a.id.localeCompare(b.id))
+    .at(-1);
+  return clue
+    ? {
+        clue,
+        item: {
+          id: assignment.id,
+          assignmentId: assignment.id,
+          clueId: clue.id,
+          sessionTitle: assignment.title,
+          title: clue.content.title,
+          unlockedAt: clue.unlockedAt,
+        },
+      }
+    : null;
+}
+
+function mockStarLetters(assignment) {
+  if (assignment.status === "cancelled") return [];
+  const entries = new Map();
+  const add = (contentId, title, description, sentAt, origin) => {
+    if (!contentId || !sentAt || entries.has(contentId)) return;
+    entries.set(contentId, {
+      id: `${assignment.id}:${contentId}`,
+      assignmentId: assignment.id,
+      contentId,
+      title,
+      description,
+      sessionTitle: assignment.title,
+      sentAt,
+      origin,
+    });
+  };
+  for (const clue of assignment.clues) {
+    if (clue.kind === "letter" || clue.kind === "bless")
+      add(
+        clue.narrative,
+        clue.content.title,
+        clue.content.description || clue.content.text,
+        clue.unlockedAt,
+        "grant",
+      );
+  }
+  if (
+    assignment.status === "completed" &&
+    assignment.completionTarget?.kind === "narrative"
+  )
+    add(
+      assignment.completionTarget.id,
+      "旅途终章",
+      assignment.title,
+      assignment.completedAt,
+      "finale",
+    );
+  return [...entries.values()];
+}
+
+function mockMailboxPage(search, playerId) {
+  const category = search.get("category");
+  if (category !== "session_clues" && category !== "star_letters") return null;
+  const limit = Number(search.get("limit") ?? 24);
+  if (!Number.isInteger(limit) || limit < 1 || limit > 50) return null;
+  const cursor = search.get("cursor");
+  let offset = 0;
+  if (cursor) {
+    try {
+      const [cursorCategory, owner, index] = JSON.parse(
+        Buffer.from(cursor, "base64url").toString("utf8"),
+      );
+      if (
+        cursorCategory !== category ||
+        owner !== playerId ||
+        !Number.isSafeInteger(index) ||
+        index < 1
+      )
+        return null;
+      offset = index;
+    } catch {
+      return null;
+    }
+  }
+  const assignments = Object.values(state.assignments);
+  const items =
+    category === "session_clues"
+      ? assignments.flatMap((assignment) => {
+          const detail = mockCombination(assignment);
+          return detail ? [detail.item] : [];
+        })
+      : assignments.flatMap(mockStarLetters);
+  const date = (item) => item.sentAt || item.unlockedAt;
+  items.sort(
+    (a, b) => date(b).localeCompare(date(a)) || a.id.localeCompare(b.id),
+  );
+  const next = offset + limit;
+  return {
+    category,
+    items: items.slice(offset, next),
+    nextCursor:
+      items.length > next
+        ? Buffer.from(JSON.stringify([category, playerId, next])).toString(
+            "base64url",
+          )
+        : null,
   };
 }
 
@@ -1537,6 +1675,29 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     sendJson(res, 200, narrative);
+    return;
+  }
+
+  if (
+    pathname === "/api/questions/v1/mailbox/archive" &&
+    req.method === "GET"
+  ) {
+    await sleep(Math.min(state.delayMs, 300));
+    const page = mockMailboxPage(url.searchParams, player.id);
+    if (page) sendJson(res, 200, page);
+    else sendError(res, 400, "VALIDATION_ERROR", "无效的来信归档分页参数");
+    return;
+  }
+
+  const mailboxClueMatch =
+    /^\/api\/questions\/v1\/mailbox\/session-clues\/([^/]+)$/.exec(pathname);
+  if (mailboxClueMatch && req.method === "GET") {
+    await sleep(Math.min(state.delayMs, 300));
+    const detail = mockCombination(
+      state.assignments[decodeURIComponent(mailboxClueMatch[1])],
+    );
+    if (detail) sendJson(res, 200, detail);
+    else sendError(res, 404, "NOT_FOUND", "未找到这条本场线索");
     return;
   }
 

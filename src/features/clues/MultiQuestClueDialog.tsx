@@ -10,16 +10,19 @@ interface MultiQuestClueDialogProps {
   clue: MultiQuestClue | null;
   open: boolean;
   onClose: () => void;
+  fallbackDescription?: string;
 }
 
 export function MultiQuestClueDialog({
   clue: requestedValue,
   open,
   onClose,
+  fallbackDescription = uiCopy.multiQuestClueDialog.description,
 }: MultiQuestClueDialogProps) {
   const snapshot = useExitSnapshot(open ? requestedValue : null);
   const clue = snapshot.value;
   if (!clue) return null;
+  const description = clue.description || fallbackDescription;
   return (
     <AppDialog
       overlayId="multi-quest-clue"
@@ -46,7 +49,7 @@ export function MultiQuestClueDialog({
         <RichContent source={clue.content} className="multi-clue-content" />
       </div>
       <footer>
-        <p>{clue.description || uiCopy.multiQuestClueDialog.description}</p>
+        {description && <p>{description}</p>}
         <Button variant="primary" onClick={onClose}>
           {clue.buttonText || uiCopy.multiQuestClueDialog.acknowledge}
         </Button>

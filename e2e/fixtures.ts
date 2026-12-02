@@ -5,6 +5,7 @@ import type {
   GameQuestion,
   GameClue,
 } from "@/api/game.contracts";
+import { selectStarLetters } from "@/features/mailbox/star-letters";
 
 const block = {
   text: "请输入星辰大海",
@@ -94,7 +95,7 @@ export async function mockStarwardApi(
     startsAt: "",
     endsAt: "",
     startedAt: options.completed ? new Date().toISOString() : "",
-    completedAt: "",
+    completedAt: options.completed ? new Date().toISOString() : "",
     previousAssignment: "",
     minLevel: 1,
     maxLevel: null,
@@ -170,10 +171,8 @@ export async function mockStarwardApi(
     return fulfillJson(route, {}, 403);
   });
   await page.route("**/api/questions/v1/**", async (route) => {
-    const path = new URL(route.request().url()).pathname.replace(
-        "/api/questions/v1",
-        "",
-      ),
+    const url = new URL(route.request().url());
+    const path = url.pathname.replace("/api/questions/v1", ""),
       method = route.request().method();
     const body = method === "POST" ? route.request().postDataJSON() : {};
     assignment.serverTime = new Date().toISOString();
@@ -189,6 +188,15 @@ export async function mockStarwardApi(
       return fulfillJson(route, { id: "note1", readAt: notices[0].readAt });
     }
     if (path === "/rewards") return fulfillJson(route, { items: [] });
+    if (path === "/mailbox/archive") {
+      const category = url.searchParams.get("category");
+      return fulfillJson(route, {
+        category,
+        items:
+          category === "star_letters" ? selectStarLetters([assignment]) : [],
+        nextCursor: null,
+      });
+    }
     if (path === "/assignments")
       return fulfillJson(route, { items: [assignment] });
     if (path === "/assignments/assignment1")

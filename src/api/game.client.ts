@@ -16,9 +16,14 @@ import {
   gamePlayerSchema,
   gameReadAllSchema,
   gameRewardSchema,
+  mailboxArchiveSchema,
+  sessionClueArchiveDetailSchema,
   listOf,
 } from "@/api/game.schema";
-import type { GameNotificationReadAllInput } from "@/api/game.contracts";
+import type {
+  GameNotificationReadAllInput,
+  MailboxArchiveCategory,
+} from "@/api/game.contracts";
 
 export const pocketBaseUrl = (
   import.meta.env.VITE_POCKETBASE_URL || "https://api.sitkin.top"
@@ -278,6 +283,26 @@ export const gameApi = {
     gameRequest("/notifications", {
       signal,
       schema: listOf(gameNotificationSchema),
+    }),
+  mailboxArchive: (
+    category: MailboxArchiveCategory,
+    cursor: string | null,
+    signal?: AbortSignal,
+  ) => {
+    const query = new URLSearchParams({ category, limit: "24" });
+    if (cursor !== null) query.set("cursor", cursor);
+    return gameRequest(`/mailbox/archive?${query}`, {
+      signal,
+      schema: mailboxArchiveSchema.refine((page) => page.category === category),
+      retry: false,
+    });
+  },
+  mailboxSessionClue: (assignmentId: string, signal?: AbortSignal) =>
+    gameRequest(`/mailbox/session-clues/${encodeURIComponent(assignmentId)}`, {
+      signal,
+      schema: sessionClueArchiveDetailSchema.refine(
+        ({ item }) => item.assignmentId === assignmentId,
+      ),
     }),
   readNotification: (id: string) =>
     gameRequest(`/notifications/${encodeURIComponent(id)}/read`, {

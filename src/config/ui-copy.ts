@@ -761,6 +761,7 @@ export const uiCopy = {
   mailbox: {
     journey: "旅途来信",
     stars: "星海信笺",
+    clues: "场次线索",
     accept: "收下",
     markRead: "标为已读",
     unread: "未读",
@@ -770,6 +771,14 @@ export const uiCopy = {
     starsLoading: "正在收集旅途中的信笺…",
     starsEmpty: "还没有抵达的星海信笺",
     starsDescription: "在场次中获得的信件与祝福，会珍藏在这里。",
+    cluesLoading: "正在整理场次线索…",
+    cluesEmpty: "还没有可回看的场次线索",
+    cluesDescription: "完成多题场次后，已解锁的本场线索会出现在这里。",
+    clueOpening: "正在打开本场线索…",
+    clueChanged: "本场线索已更新，请从列表重新打开。",
+    clueUnavailable: "这条本场线索暂时无法查看。",
+    loadMore: "加载更多",
+    loadingMore: "正在加载…",
     finale: "旅途终章",
   },
   gameNotificationsPage: {

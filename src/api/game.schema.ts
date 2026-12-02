@@ -16,6 +16,10 @@ import type {
   GameClue,
   GameHome,
   GameNotificationReadAllResult,
+  MailboxArchivePage,
+  SessionClueArchiveDetail,
+  SessionClueArchiveItem,
+  StarLetterArchiveItem,
 } from "@/api/game.contracts";
 
 const media = z
@@ -163,6 +167,50 @@ export const gameClueSchema: z.ZodType<GameClue> = gameClue.superRefine(
       });
   },
 );
+const starLetterArchiveItem: z.ZodType<StarLetterArchiveItem> = z.object({
+  id: z.string().min(1),
+  assignmentId: z.string().min(1),
+  contentId: z.string().min(1),
+  title: z.string(),
+  description: z.string(),
+  sessionTitle: z.string(),
+  sentAt: z.string().min(1),
+  origin: z.enum(["grant", "finale"]),
+});
+const sessionClueArchiveItem: z.ZodType<SessionClueArchiveItem> = z.object({
+  id: z.string().min(1),
+  assignmentId: z.string().min(1),
+  clueId: z.string().min(1),
+  sessionTitle: z.string(),
+  title: z.string(),
+  unlockedAt: z.string().min(1),
+});
+const nextArchiveCursor = z.string().min(1).nullable();
+export const mailboxArchiveSchema: z.ZodType<MailboxArchivePage> =
+  z.discriminatedUnion("category", [
+    z.object({
+      category: z.literal("star_letters"),
+      items: z.array(starLetterArchiveItem),
+      nextCursor: nextArchiveCursor,
+    }),
+    z.object({
+      category: z.literal("session_clues"),
+      items: z.array(sessionClueArchiveItem),
+      nextCursor: nextArchiveCursor,
+    }),
+  ]);
+export const sessionClueArchiveDetailSchema: z.ZodType<SessionClueArchiveDetail> =
+  z
+    .object({ item: sessionClueArchiveItem, clue: gameClueSchema })
+    .refine(
+      ({ item, clue }) =>
+        clue.id === item.clueId &&
+        clue.source === "session" &&
+        clue.kind === "text" &&
+        clue.trigger === "session_completed" &&
+        !clue.sessionLevel &&
+        clue.unlockedAt === item.unlockedAt,
+    );
 export const gameAssignmentSchema: z.ZodType<GameAssignment> = summary.extend({
   ...extraFields,
   presentation,
