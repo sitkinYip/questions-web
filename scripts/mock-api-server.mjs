@@ -1,5 +1,9 @@
 import http from "node:http";
 import { URL } from "node:url";
+import { randomUUID } from "node:crypto";
+import { readFile } from "node:fs/promises";
+import { uiCopy } from "../src/config/ui-copy.ts";
+import { demoPath, mockMinigamePage } from "./mock-minigame-page.mjs";
 
 const HOST = process.env.MOCK_API_HOST || "127.0.0.1";
 const PORT = Number(process.env.MOCK_API_PORT || 5180);
@@ -220,6 +224,34 @@ function createInitialState() {
 
   // 每关完整题面定义（未解锁前对客户端隐藏为 null）
   const questionBank = {
+    "asg-minigame-l1": {
+      id: "q-star-trail",
+      kind: "minigame",
+      title: uiCopy.minigame.demoTitle,
+      placeholder: "",
+      content: [
+        {
+          text: uiCopy.minigame.demoPrompt,
+          hint: "",
+          imageUrl: "",
+          imageUrls: [],
+          videoUrl: "",
+        },
+      ],
+      options: [],
+      minigame: {
+        entryUrl: BASE_URL + demoPath,
+        slug: "star-trail",
+        versionHash: "0000000001",
+        judgeMode: "result",
+        minScore: null,
+        bgmPolicy: "pause_host",
+        orientation: "any",
+        allowReplay: true,
+        actionLabel: "",
+        gameConfig: { inGameCooldown: true },
+      },
+    },
     "asg-first-l1": {
       id: "q-first-1",
       kind: "text",
@@ -481,6 +513,45 @@ function createInitialState() {
   };
 
   const assignments = {
+    "asg-minigame": {
+      id: "asg-minigame",
+      player: "player-star",
+      session: "sess-minigame",
+      status: "active",
+      order: 0,
+      startsAt: "",
+      endsAt: "",
+      startedAt: iso(-30),
+      completedAt: "",
+      previousAssignment: "",
+      title: uiCopy.minigame.demoSession,
+      description: uiCopy.minigame.demoPrompt,
+      minLevel: 1,
+      maxLevel: null,
+      completedLevels: 0,
+      totalLevels: 1,
+      presentation: { bgmMode: "silent", backgroundMode: "none" },
+      completionTarget: null,
+      currentIndex: 0,
+      serverTime: iso(0),
+      levels: [
+        {
+          id: "asg-minigame-l1",
+          position: 1,
+          xp: 50,
+          autoNext: false,
+          completedAt: "",
+          wrongCount: 0,
+          cooldownUntil: "",
+          locked: false,
+          hasPenalty: true,
+          presentationOverride: {},
+          lastAnswer: "",
+          question: questionBank["asg-minigame-l1"],
+        },
+      ],
+      clues: [],
+    },
     "asg-first": {
       id: "asg-first",
       player: "player-star",
@@ -878,11 +949,19 @@ function createInitialState() {
     notifications,
     uploadedFiles: new Map(),
     processedRequests: new Map(),
+    minigameTickets: new Map(),
     noticeCounter: 1,
   };
 }
 
 let state = createInitialState();
+
+function issueMinigameTicket(playerId, levelId) {
+  const token = randomUUID();
+  const expiresAt = new Date(Date.now() + 15 * 60_000).toISOString();
+  state.minigameTickets.set(token, { playerId, levelId, expiresAt });
+  return { token, expiresAt };
+}
 
 function sleep(ms) {
   return ms > 0
@@ -1215,6 +1294,20 @@ const server = http.createServer(async (req, res) => {
   const url = new URL(req.url || "/", BASE_URL);
   const { pathname } = url;
 
+  if (req.method === "GET" && pathname === demoPath) {
+    res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
+    res.end(mockMinigamePage());
+    return;
+  }
+  if (req.method === "GET" && pathname === "/mock-minigame-tokens.css") {
+    const tokens = await readFile(
+      new URL("../src/styles/foundation/tokens.css", import.meta.url),
+    );
+    res.writeHead(200, { "Content-Type": "text/css; charset=utf-8" });
+    res.end(tokens);
+    return;
+  }
+
   if (req.method === "OPTIONS") {
     res.writeHead(204, {
       "Access-Control-Allow-Origin": "*",
@@ -1493,6 +1586,63 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  const minigameStart =
+    /^\/api\/questions\/v1\/assignments\/([^/]+)\/minigame\/start$/.exec(
+      pathname,
+    );
+  if (minigameStart && req.method === "POST") {
+    const asg = state.assignments[decodeURIComponent(minigameStart[1])];
+    const { sessionLevelId, requestId } = JSON.parse(
+      (await readRawBody(req)).toString("utf8") || "{}",
+    );
+    const level = asg?.levels.find((item) => item.id === sessionLevelId);
+    const config = level?.question?.minigame;
+    if (!asg || asg.player !== player.id || !config) {
+      sendError(res, 404, "NOT_FOUND", uiCopy.minigame.unavailable);
+      return;
+    }
+    const serverTime = new Date().toISOString();
+    const key = `minigame-start:${player.id}:${asg.id}:${requestId}`;
+    if (state.processedRequests.has(key)) {
+      sendJson(res, 200, state.processedRequests.get(key));
+      return;
+    }
+    if (level.completedAt && config.allowReplay) {
+      sendJson(res, 200, {
+        mode: "replay",
+        attemptToken: null,
+        expiresAt: null,
+        startedAt: serverTime,
+        serverTime,
+      });
+      return;
+    }
+    if (asg.status !== "active" || level.completedAt) {
+      sendError(res, 409, "SESSION_OFFLINE", uiCopy.minigame.unavailable);
+      return;
+    }
+    if (level.locked || Date.parse(level.cooldownUntil) > Date.now()) {
+      sendError(
+        res,
+        409,
+        level.locked ? "LOCKED" : "COOLDOWN",
+        level.locked ? uiCopy.gamePlayPage.locked : uiCopy.gamePlayPage.penalty,
+      );
+      return;
+    }
+    const { token, expiresAt } = issueMinigameTicket(player.id, sessionLevelId);
+    const result = {
+      mode: "play",
+      attemptToken: token,
+      expiresAt,
+      startedAt: serverTime,
+      serverTime,
+    };
+    if (requestId) state.processedRequests.set(key, result);
+    sendJson(res, 200, result);
+    return;
+  }
+
   // 9. 提交判题（含答错冷却、答对经验增长、跨门槛升级、解锁线索/终章信件与奖品）
   const ansMatch = /^\/api\/questions\/v1\/assignments\/([^/]+)\/answers$/.exec(
     pathname,
@@ -1507,10 +1657,11 @@ const server = http.createServer(async (req, res) => {
     }
     const raw = await readRawBody(req);
     const body = JSON.parse(raw.toString("utf8") || "{}");
-    const { sessionLevelId, answer, requestId } = body;
+    const { sessionLevelId, answer, requestId, minigame } = body;
+    const requestKey = `answer:${player.id}:${id}:${requestId}`;
 
-    if (requestId && state.processedRequests.has(requestId)) {
-      sendJson(res, 200, state.processedRequests.get(requestId));
+    if (requestId && state.processedRequests.has(requestKey)) {
+      sendJson(res, 200, state.processedRequests.get(requestKey));
       return;
     }
 
@@ -1548,15 +1699,42 @@ const server = http.createServer(async (req, res) => {
 
     const expected = state.answerKeys[level.id] || [];
     const normalized = normalizeAnswer(answer);
-    const matched = expected.some(
-      (candidate) => normalizeAnswer(candidate) === normalized,
-    );
+    const config = level.question?.minigame;
+    if (config) {
+      const ticket = state.minigameTickets.get(minigame?.attemptToken);
+      if (
+        asg.player !== player.id ||
+        ticket?.playerId !== player.id ||
+        ticket?.levelId !== level.id ||
+        Date.parse(ticket.expiresAt) <= nowMs
+      ) {
+        sendError(
+          res,
+          409,
+          "ATTEMPT_EXPIRED",
+          uiCopy.minigame.attemptUnavailable,
+        );
+        return;
+      }
+      state.minigameTickets.delete(minigame.attemptToken);
+      level.lastSubmissionMeta = {
+        outcome: minigame.outcome,
+        score: minigame.score ?? null,
+        summary: minigame.summary ?? "",
+        durationMs: minigame.durationMs ?? null,
+        stats: minigame.stats ?? null,
+      };
+    }
+    const matched = config
+      ? minigame.outcome === "passed"
+      : expected.some((candidate) => normalizeAnswer(candidate) === normalized);
 
     if (!matched) {
       level.wrongCount += 1;
       level.lastAnswer = String(answer || "");
       // 连续答错第 2 次起触发 10 秒冷却倒计时
-      if (level.wrongCount >= 2) {
+      if (config) level.cooldownUntil = new Date(nowMs + 3000).toISOString();
+      else if (level.wrongCount >= 2) {
         level.cooldownUntil = new Date(nowMs + 10_000).toISOString();
       }
       const payload = {
@@ -1570,8 +1748,12 @@ const server = http.createServer(async (req, res) => {
           serverTime: new Date().toISOString(),
         },
         player,
+        ...(config
+          ? { nextAttemptToken: issueMinigameTicket(player.id, level.id).token }
+          : {}),
       };
-      if (requestId) state.processedRequests.set(requestId, payload);
+      if (requestId)
+        state.processedRequests.set(requestKey, structuredClone(payload));
       sendJson(res, 200, payload);
       return;
     }
@@ -1656,7 +1838,8 @@ const server = http.createServer(async (req, res) => {
       assignment: { ...asg, player: player.id, serverTime: nowIso },
       player,
     };
-    if (requestId) state.processedRequests.set(requestId, payload);
+    if (requestId)
+      state.processedRequests.set(requestKey, structuredClone(payload));
     sendJson(res, 200, payload);
     return;
   }

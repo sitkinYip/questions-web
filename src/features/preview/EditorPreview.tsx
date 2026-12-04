@@ -1,4 +1,5 @@
 import { MediaPreviewProvider } from "@/features/media/MediaPreviewProvider";
+import { uiCopy } from "@/config/ui-copy";
 import { RewardCard } from "@/features/game/components/RewardCard";
 import { ExperienceEnvironmentContext } from "@/features/game/ExperienceEnvironment";
 import { SessionPreview } from "./SessionPreview";
@@ -10,6 +11,10 @@ import { EDITOR_PREVIEW_VERSION } from "@/api/game.contracts";
 import { QuestCard, type QuestCardProps } from "@/features/quest/QuestCard";
 import { DesktopQuestCard } from "@/features/game/desktop/DesktopQuestCard";
 import { QuestWorkspace } from "@/features/game/desktop/QuestWorkspace";
+import {
+  minigamePreviewCooldownMs,
+  minigamePreviewMeta,
+} from "./session-simulation";
 import { NotificationLetterView } from "@/features/game/components/NotificationLetter";
 import {
   MediaViewer,
@@ -175,11 +180,14 @@ function PreviewContent({ message }: { message: ValidatedPreviewMessage }) {
   let content;
   if (message.draft.kind === "question") {
     const q = message.draft.value;
+    const cooling = q.kind === "minigame" && message.state === "incorrect";
     const status =
       message.state === "completed"
         ? "completed"
         : message.state === "incorrect"
-          ? "incorrect"
+          ? cooling
+            ? "penalized"
+            : "incorrect"
           : "unanswered";
     const props: QuestCardProps = {
       activeQuest: {
@@ -188,7 +196,15 @@ function PreviewContent({ message }: { message: ValidatedPreviewMessage }) {
         answerPlaceholder: q.placeholder,
         clues: [],
       },
-      activeAttempt: { status, penaltyEndsAt: null },
+      activeAttempt: {
+        status,
+        penaltyEndsAt: cooling ? minigamePreviewCooldownMs : null,
+        lastSubmissionMeta:
+          q.kind === "minigame" && status === "completed"
+            ? minigamePreviewMeta(q.minigame)
+            : undefined,
+      },
+      onLaunchMinigame: () => setFeedback(uiCopy.minigame.previewNotice),
       activeQuestionNumber: 1,
       questCardRef: cardRef,
       answerFormRef: formRef,
@@ -208,7 +224,7 @@ function PreviewContent({ message }: { message: ValidatedPreviewMessage }) {
       answer,
       setAnswer,
       isPermanentlyLocked: false,
-      isTemporarilyLocked: false,
+      isTemporarilyLocked: cooling,
       now: 0,
       canMoveNext: false,
       nextIndex: 0,

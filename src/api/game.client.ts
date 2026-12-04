@@ -12,6 +12,7 @@ import {
   gameAssignmentSchema,
   gameAssignmentSummarySchema,
   gameHomeSchema,
+  gameMinigameStartSchema,
   gameNotificationSchema,
   gamePlayerSchema,
   gameReadAllSchema,
@@ -21,6 +22,7 @@ import {
   listOf,
 } from "@/api/game.schema";
 import type {
+  GameMinigameSubmitInput,
   GameNotificationReadAllInput,
   MailboxArchiveCategory,
 } from "@/api/game.contracts";
@@ -97,6 +99,7 @@ interface GameRequestOptions<T> {
   publicPath?: boolean;
   token?: string;
   retry?: boolean;
+  timeoutMs?: number;
 }
 
 export function isRetryableGameError(error: unknown) {
@@ -154,7 +157,7 @@ async function gameRequestAttempt<T>(
   const abort = () => controller.abort();
   if (options.signal?.aborted) abort();
   else options.signal?.addEventListener("abort", abort, { once: true });
-  const timeout = window.setTimeout(abort, 15000);
+  const timeout = window.setTimeout(abort, options.timeoutMs ?? 15_000);
   try {
     const form = options.body instanceof FormData;
     const response = await fetch(
@@ -225,6 +228,24 @@ async function gameRequestAttempt<T>(
     options.signal?.removeEventListener("abort", abort);
   }
 }
+function submitAnswer(
+  id: string,
+  sessionLevelId: string,
+  answer: string | undefined,
+  requestId: string,
+  minigame?: GameMinigameSubmitInput,
+  signal?: AbortSignal,
+) {
+  return gameRequest(`/assignments/${encodeURIComponent(id)}/answers`, {
+    method: "POST",
+    body: { sessionLevelId, answer, requestId, minigame },
+    schema: gameAnswerSchema,
+    signal,
+    // 游戏 SDK 默认在 15 秒后释放请求，宿主须先回包以便同一轮重试。
+    ...(minigame ? { retry: false, timeoutMs: 10_000 } : {}),
+  });
+}
+
 export const gameApi = {
   async login(account: string, password: string) {
     const result = await gameRequest<{ token: string; record: { id: string } }>(
@@ -266,17 +287,20 @@ export const gameApi = {
       body: { requestId },
       schema: gameAssignmentSchema,
     }),
-  answer: (
+  startMinigameAttempt: (
     id: string,
     sessionLevelId: string,
-    answer: string,
     requestId: string,
+    signal?: AbortSignal,
   ) =>
-    gameRequest(`/assignments/${encodeURIComponent(id)}/answers`, {
+    gameRequest(`/assignments/${encodeURIComponent(id)}/minigame/start`, {
       method: "POST",
-      body: { sessionLevelId, answer, requestId },
-      schema: gameAnswerSchema,
+      body: { sessionLevelId, requestId },
+      schema: gameMinigameStartSchema,
+      signal,
     }),
+  answer: submitAnswer,
+  submitAnswer,
   rewards: (signal?: AbortSignal) =>
     gameRequest("/rewards", { signal, schema: listOf(gameRewardSchema) }),
   notifications: (signal?: AbortSignal) =>

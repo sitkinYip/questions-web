@@ -13,6 +13,7 @@ import {
   QuestPenaltyNotice,
 } from "@/features/quest/QuestAnswerForm";
 import { AnswerFeedback } from "@/features/quest/AnswerFeedback";
+import { MinigameLauncher } from "@/features/minigame/MinigameLauncher";
 import type { QuestCardProps } from "@/features/quest/quest-card.types";
 export type { QuestCardProps } from "@/features/quest/quest-card.types";
 
@@ -164,9 +165,15 @@ export function QuestCard(props: QuestCardProps) {
         </div>
       </article>
 
-      <div className="quest-input-dock">
-        <QuestAnswerForm {...props} hidePenalty />
-      </div>
+      {activeQuest.kind === "minigame" ? (
+        <div className="quest-inline-dock">
+          <MinigameLauncher {...props} />
+        </div>
+      ) : (
+        <div className="quest-input-dock">
+          <QuestAnswerForm {...props} hidePenalty />
+        </div>
+      )}
     </>
   );
 }

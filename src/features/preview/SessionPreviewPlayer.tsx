@@ -1,4 +1,5 @@
 import { StarLettersView } from "@/features/mailbox/StarLettersView";
+import { uiCopy } from "@/config/ui-copy";
 import { selectStarLetters } from "@/features/mailbox/star-letters";
 import { useEffect, useRef, useState, type MouseEvent } from "react";
 import type { GameClue } from "@/api/game.contracts";
@@ -213,6 +214,7 @@ export function SessionPreviewPlayer({
         activeQuest: {
           id: step.id,
           kind: q.kind,
+          minigame: q.minigame,
           title: presentation.hideTitle ? undefined : q.title,
           prompt: q.content[0]?.text || "",
           content: q.content,
@@ -223,10 +225,20 @@ export function SessionPreviewPlayer({
         activeAttempt: {
           status: step.completedAt
             ? "completed"
-            : step.wrongCount
-              ? "incorrect"
-              : "unanswered",
-          penaltyEndsAt: null,
+            : step.cooldownUntil
+              ? "penalized"
+              : step.wrongCount
+                ? "incorrect"
+                : "unanswered",
+          penaltyEndsAt: step.cooldownUntil
+            ? Date.parse(step.cooldownUntil)
+            : null,
+          hasPenalty: step.hasPenalty,
+          lastSubmissionMeta: step.lastSubmissionMeta,
+        },
+        onLaunchMinigame: () => {
+          setTone("neutral");
+          setFeedback(uiCopy.minigame.previewNotice);
         },
         activeQuestionNumber: activeIndex + 1,
         questCardRef: cardRef,
@@ -244,7 +256,7 @@ export function SessionPreviewPlayer({
         answer,
         setAnswer,
         isPermanentlyLocked: false,
-        isTemporarilyLocked: false,
+        isTemporarilyLocked: q.kind === "minigame" && !!step.cooldownUntil,
         now: Date.parse(assignment.serverTime),
         pending: false,
         canMoveNext:

@@ -18,7 +18,7 @@ export type AnalyticsEvent =
       step: number;
       title?: string;
       question: string;
-      kind: "text" | "choice";
+      kind: "text" | "choice" | "minigame";
       mode: "single" | "multiple";
       attemptStatus: "unanswered" | "incorrect" | "penalized" | "completed";
       progress: AnalyticsProgress;
@@ -29,7 +29,7 @@ export type AnalyticsEvent =
       step: number;
       title?: string;
       question: string;
-      kind: "text" | "choice";
+      kind: "text" | "choice" | "minigame";
       answer: string;
       normalizedAnswer: string;
       acceptedAnswers: readonly string[];

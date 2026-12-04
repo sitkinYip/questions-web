@@ -84,6 +84,38 @@ const common = {
 };
 
 export const uiCopy = {
+  minigame: {
+    startChallenge: "开始挑战",
+    starting: "正在开启挑战…",
+    replay: "再次体验",
+    completed: "已通关",
+    score: (score: number) => `${score} 分`,
+    duration: (seconds: string) => `${seconds} 秒`,
+    cooldown: (seconds: number) => `${seconds} 秒后可挑战`,
+    label: "小游戏",
+    loading: "正在载入小游戏…",
+    loadFailed: "小游戏未能连接，请重试载入。",
+    unavailable: "小游戏暂不可用。",
+    retryLoad: "重试载入",
+    retrySubmit: "重试结算",
+    exit: "退出",
+    confirmExit: "确定退出本次挑战？",
+    exitDetail: "当前进度不会保存。",
+    continue: "继续挑战",
+    submitting: "正在结算，请稍候。",
+    attemptUnavailable: "挑战凭证已失效，请重新开启挑战。",
+    startTitle: "小游戏暂未开启",
+    startDescription: "连接恢复后可以重新开启挑战。",
+    previewNotice: "可以在后台切换模拟状态查看题卡。",
+    previewPassed: "星轨已点亮",
+    demoTitle: "星轨校准",
+    demoPrompt: "按顺序点亮三颗信号星，完成星轨校准。",
+    demoClue: "沿着点亮的星轨，前往下一站。",
+    demoWrong: "顺序有误，再试一次。",
+    demoStar: (index: number) => `信号星 ${index}`,
+    demoSequence: "校准顺序：2 → 1 → 3",
+    demoSession: "星轨试炼",
+  },
   document: {
     title: common.brand,
     description:

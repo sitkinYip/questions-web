@@ -6,12 +6,14 @@ import type {
   QuestClue,
 } from "@/domain/quest/types";
 import type { useHorizontalSwipe } from "@/shared/gestures/useHorizontalSwipe";
+import type { MinigameMode } from "@/features/minigame/protocol";
 
 export interface QuestCardProps {
   activeQuest: Pick<
     Quest,
     | "id"
     | "kind"
+    | "minigame"
     | "title"
     | "prompt"
     | "content"
@@ -19,7 +21,12 @@ export interface QuestCardProps {
     | "answerPlaceholder"
     | "clues"
   >;
-  activeAttempt: Pick<QuestAttempt, "status" | "penaltyEndsAt">;
+  activeAttempt: Pick<
+    QuestAttempt,
+    "status" | "penaltyEndsAt" | "hasPenalty" | "lastSubmissionMeta"
+  >;
+  onLaunchMinigame?: (mode: MinigameMode) => void;
+  minigameLaunching?: boolean;
   activeQuestionNumber: number;
   questCardRef: RefObject<HTMLElement | null>;
   answerFormRef: RefObject<HTMLFormElement | null>;

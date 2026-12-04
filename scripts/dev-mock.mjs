@@ -34,6 +34,7 @@ const webProc = spawn(
       ...process.env,
       VITE_POCKETBASE_URL: apiBase,
       VITE_API_BASE_URL: `${apiBase}/api/collections`,
+      VITE_MINIGAME_ALLOWED_ORIGINS: apiBase,
       VITE_ANALYTICS_ENABLED: "false",
     },
     stdio: "inherit",

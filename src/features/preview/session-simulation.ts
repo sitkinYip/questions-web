@@ -1,11 +1,31 @@
-import type { GameAssignment, GameClueEffect } from "@/api/game.contracts";
+import type {
+  GameAssignment,
+  GameClueEffect,
+  GameMinigameConfig,
+  GameMinigameSubmissionMeta,
+} from "@/api/game.contracts";
+import { uiCopy } from "@/config/ui-copy";
 export type SessionStage = "brief" | "play" | "completed";
 export interface SessionBookmark {
   stage: SessionStage;
   levelId: string;
 }
 const time = "2026-01-01T00:00:00.000Z";
-/** Pure, disposable display simulation. Never judges answers, awards XP or grants access. */
+export const minigamePreviewCooldownMs = 12_000;
+
+export function minigamePreviewMeta(
+  config?: GameMinigameConfig | null,
+): GameMinigameSubmissionMeta {
+  return {
+    outcome: "passed",
+    score: config?.minScore ?? 90,
+    summary: uiCopy.minigame.previewPassed,
+    durationMs: 18_500,
+    stats: null,
+  };
+}
+
+/** 仅模拟展示状态。 */
 export function sessionSnapshot(
   definition: GameAssignment,
   stage: SessionStage,
@@ -50,6 +70,22 @@ export function sessionSnapshot(
           : null,
       completedAt: completed.has(l.id) ? time : "",
       wrongCount: wrong[l.id] || 0,
+      ...(l.question?.kind === "minigame"
+        ? {
+            cooldownUntil:
+              wrong[l.id] && !completed.has(l.id)
+                ? new Date(
+                    Date.parse(definition.serverTime) +
+                      minigamePreviewCooldownMs,
+                  ).toISOString()
+                : "",
+            locked: false,
+            lastSubmissionMeta: completed.has(l.id)
+              ? (l.lastSubmissionMeta ??
+                minigamePreviewMeta(l.question.minigame))
+              : null,
+          }
+        : {}),
     })),
   };
 }

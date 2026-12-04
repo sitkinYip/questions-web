@@ -27,6 +27,7 @@ import { GamePlayView } from "@/features/game/GamePlayPage";
 import { GameContext } from "@/features/game/useGame";
 import { ThemeProvider } from "@/components/ui/ThemeProvider";
 import { progressKey } from "@/infrastructure/storage/progress.repository";
+import { makeMinigameConfig } from "@/test/game-fixtures";
 
 const quest: Quest = {
   id: "step1",
@@ -222,6 +223,182 @@ afterEach(() => {
   cleanup();
   for (const client of clients.splice(0)) client.clear();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+function minigameAssignment() {
+  const value = assignment({ ...quest, kind: "minigame" });
+  value.levels[0].question!.minigame = makeMinigameConfig();
+  value.levels[0].hasPenalty = true;
+  return value;
+}
+
+describe("玩家端小游戏题卡", () => {
+  it("签票时切题会中止请求，迟到的票据不会打开弹层", async () => {
+    const value = minigameAssignment();
+    appendLevel(value, "next", "下一站");
+    const time = new Date().toISOString();
+    let complete!: (
+      result: Awaited<ReturnType<typeof gameApi.startMinigameAttempt>>,
+    ) => void;
+    const start = vi.spyOn(gameApi, "startMinigameAttempt").mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          complete = resolve;
+        }),
+    );
+    renderGame(value);
+    fireEvent.click(
+      screen.getByRole("button", { name: uiCopy.minigame.startChallenge }),
+    );
+    expect(
+      screen.getByRole("button", { name: uiCopy.minigame.starting }),
+    ).toHaveAttribute("aria-busy", "true");
+    fireEvent.click(screen.getByRole("button", { name: /02 第 2 题/ }));
+    expect(start.mock.calls[0][3]?.aborted).toBe(true);
+    await act(async () =>
+      complete({
+        mode: "play",
+        attemptToken: "old",
+        startedAt: time,
+        expiresAt: time,
+        serverTime: time,
+      }),
+    );
+    expect(screen.queryByTitle(uiCopy.minigame.label)).toBeNull();
+    expect(screen.getByRole("heading", { name: "下一站" })).toBeVisible();
+  });
+
+  it.each([false, true])(
+    "双端显示挑战、冷却、锁定、未开放和战绩状态（桌面 %s）",
+    async (desktop) => {
+      vi.stubGlobal(
+        "matchMedia",
+        vi.fn((query: string) => ({
+          matches: desktop && query === "(min-width: 1100px)",
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        })),
+      );
+      const copy = uiCopy.minigame;
+      const value = minigameAssignment();
+      const level = value.levels[0];
+      const { client } = renderGame(value);
+      const update = () =>
+        act(() =>
+          client.setQueryData(
+            ["game", player.id, "assignment", value.id],
+            structuredClone(value),
+          ),
+        );
+      expect(
+        screen
+          .getByRole("button", { name: copy.startChallenge })
+          .closest(".quest-inline-dock"),
+      ).not.toBeNull();
+      expect(screen.queryByPlaceholderText("输入你的答案")).toBeNull();
+      level.cooldownUntil = new Date(Date.now() + 8000).toISOString();
+      update();
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: /秒后可挑战/ }),
+        ).toBeDisabled(),
+      );
+      expect(screen.getByRole("timer")).toBeInTheDocument();
+      level.cooldownUntil = "";
+      level.locked = true;
+      update();
+      await waitFor(() =>
+        expect(
+          screen.getByRole("button", { name: copy.startChallenge }),
+        ).toBeDisabled(),
+      );
+      level.locked = false;
+      value.startsAt = new Date(Date.now() + 60_000).toISOString();
+      update();
+      await waitFor(() =>
+        expect(
+          document.querySelector(".availability-notice"),
+        ).toBeInTheDocument(),
+      );
+      expect(
+        screen.getByRole("button", { name: copy.startChallenge }),
+      ).toBeDisabled();
+      value.startsAt = "";
+      level.completedAt = new Date().toISOString();
+      level.lastSubmissionMeta = {
+        outcome: "passed",
+        score: 90,
+        summary: copy.previewPassed,
+        durationMs: 18_500,
+        stats: null,
+      };
+      update();
+      expect(
+        await screen.findByText(`${copy.completed} · ${copy.previewPassed}`),
+      ).toBeInTheDocument();
+      expect(screen.getByText("90 分 · 18.5 秒")).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: copy.replay })).toBeEnabled();
+    },
+  );
+
+  it.each(["pause_host", "keep_host"] as const)(
+    "仅按小游戏 BGM 策略暂停并恢复音乐（%s）",
+    async (bgmPolicy) => {
+      let paused = true;
+      const play = vi.fn(function (this: EventTarget) {
+        paused = false;
+        this.dispatchEvent(new Event("play"));
+        return Promise.resolve();
+      });
+      const pause = vi.fn(function (this: EventTarget) {
+        paused = true;
+        this.dispatchEvent(new Event("pause"));
+      });
+      vi.stubGlobal(
+        "Audio",
+        class extends EventTarget {
+          get paused() {
+            return paused;
+          }
+          play = play;
+          pause = pause;
+        },
+      );
+      const value = minigameAssignment();
+      value.presentation.bgmUrl = "https://assets.example/bgm.mp3";
+      value.levels[0].question!.minigame!.bgmPolicy = bgmPolicy;
+      const time = new Date().toISOString();
+      const start = vi
+        .spyOn(gameApi, "startMinigameAttempt")
+        .mockResolvedValue({
+          mode: "play",
+          attemptToken: "ticket",
+          startedAt: time,
+          expiresAt: time,
+          serverTime: time,
+        });
+      renderGame(value);
+      expect(play).toHaveBeenCalledOnce();
+      fireEvent.click(
+        screen.getByRole("button", { name: uiCopy.minigame.startChallenge }),
+      );
+      await screen.findByTitle(uiCopy.minigame.label);
+      expect(start).toHaveBeenCalledOnce();
+      expect(paused).toBe(bgmPolicy === "pause_host");
+      fireEvent.click(
+        screen.getByRole("button", { name: uiCopy.minigame.exit }),
+      );
+      fireEvent.click(
+        within(
+          screen.getByRole("region", { name: uiCopy.minigame.confirmExit }),
+        ).getByRole("button", { name: uiCopy.minigame.exit }),
+      );
+      expect(screen.queryByTitle(uiCopy.minigame.label)).toBeNull();
+      expect(paused).toBe(false);
+      expect(play).toHaveBeenCalledTimes(bgmPolicy === "pause_host" ? 2 : 1);
+    },
+  );
 });
 
 describe("original question-card presentation parity", () => {

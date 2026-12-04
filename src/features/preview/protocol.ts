@@ -1,4 +1,7 @@
-import { gameAssignmentSchema } from "@/api/game.schema";
+import {
+  gameAssignmentSchema,
+  gameMinigameConfigSchema,
+} from "@/api/game.schema";
 import { gameNarrativeSchema } from "@/api/narrative.schema";
 import { z } from "zod";
 import { EDITOR_PREVIEW_VERSION } from "@/api/game.contracts";
@@ -66,7 +69,8 @@ export const previewMessageSchema = z.object({
       kind: z.literal("question"),
       value: z.object({
         id: text,
-        kind: z.enum(["text", "choice"]),
+        kind: z.enum(["text", "choice", "minigame"]),
+        minigame: gameMinigameConfigSchema.nullable().optional(),
         title: text,
         placeholder: text,
         content: z.array(block).max(500),

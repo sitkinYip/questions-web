@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { sanitizeMediaUrl } from "@/domain/content/parser";
+import { isAllowedMinigameUrl } from "@/features/minigame/protocol";
 import { extraSchema, extraDisplaySchema } from "./extra.schema";
 
 const extraFields = {
@@ -15,6 +16,9 @@ import type {
   GameAssignmentSummary,
   GameClue,
   GameHome,
+  GameMinigameConfig,
+  GameMinigameStartResult,
+  GameMinigameSubmissionMeta,
   GameNotificationReadAllResult,
   MailboxArchivePage,
   SessionClueArchiveDetail,
@@ -73,9 +77,60 @@ const summary = z.object({
 });
 export const gameAssignmentSummarySchema: z.ZodType<GameAssignmentSummary> =
   summary;
+export const minigameEntryUrl = z
+  .string()
+  .refine((value) =>
+    isAllowedMinigameUrl(
+      value,
+      typeof window === "undefined" ? "" : window.location.origin,
+      import.meta.env.VITE_MINIGAME_ALLOWED_ORIGINS,
+    ),
+  );
+export const gameMinigameConfigSchema: z.ZodType<GameMinigameConfig> = z.object(
+  {
+    entryUrl: minigameEntryUrl,
+    slug: z.string(),
+    versionHash: z.string(),
+    judgeMode: z.enum(["result", "score", "answer"]),
+    minScore: z.number().nullable(),
+    bgmPolicy: z.enum(["pause_host", "keep_host"]),
+    orientation: z.enum(["any", "portrait", "landscape"]),
+    allowReplay: z.boolean(),
+    actionLabel: z.string(),
+    gameConfig: z.record(z.string(), z.unknown()),
+  },
+);
+export const gameMinigameSubmissionMetaSchema: z.ZodType<GameMinigameSubmissionMeta> =
+  z.object({
+    outcome: z.enum(["passed", "failed"]),
+    score: z.number().nullable(),
+    summary: z.string(),
+    durationMs: z.number().nonnegative().nullable(),
+    stats: z.record(z.string(), z.union([z.string(), z.number()])).nullable(),
+  });
+const startTimes = {
+  startedAt: z.iso.datetime({ offset: true }),
+  serverTime: z.iso.datetime({ offset: true }),
+};
+export const gameMinigameStartSchema: z.ZodType<GameMinigameStartResult> =
+  z.discriminatedUnion("mode", [
+    z.object({
+      ...startTimes,
+      mode: z.literal("play"),
+      attemptToken: z.string().min(1),
+      expiresAt: z.iso.datetime({ offset: true }),
+    }),
+    z.object({
+      ...startTimes,
+      mode: z.literal("replay"),
+      attemptToken: z.null(),
+      expiresAt: z.null(),
+    }),
+  ]);
 const question = z.object({
   id: z.string(),
-  kind: z.enum(["text", "choice"]),
+  kind: z.enum(["text", "choice", "minigame"]),
+  minigame: gameMinigameConfigSchema.nullable().optional(),
   title: z.string(),
   placeholder: z.string(),
   content: z.array(
@@ -236,6 +291,10 @@ export const gameAssignmentSchema: z.ZodType<GameAssignment> = summary.extend({
       presentationOverride: presentation,
       question: question.nullable(),
       lastAnswer: z.string(),
+      hasPenalty: z.boolean().optional(),
+      lastSubmissionMeta: gameMinigameSubmissionMetaSchema
+        .nullable()
+        .optional(),
     }),
   ),
   clues: z.array(gameClueSchema),
@@ -248,6 +307,8 @@ export const gameAnswerSchema: z.ZodType<GameAnswerResult> = z.object({
   effects: z.array(gameClueEffectSchema).optional(),
   assignment: gameAssignmentSchema,
   player: gamePlayerSchema,
+  nextAttemptToken: z.string().nullable().optional(),
+  rejectedReason: z.string().optional(),
 });
 export const gameRewardSchema: z.ZodType<GameReward> = z.object({
   id: z.string(),

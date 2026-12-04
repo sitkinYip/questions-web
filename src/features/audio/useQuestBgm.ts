@@ -24,6 +24,7 @@ export function useQuestBgm(
   const suspendedRef = useRef(suspended);
   const playReasonRef = useRef<"automatic" | "user" | "media">("automatic");
   const [isPlaying, setIsPlaying] = useState(false);
+  const [musicEnabled, setMusicEnabled] = useState(initialEnabled);
   const [showAuthHint, setShowAuthHint] = useState(false);
 
   const clearHintTimer = useCallback(() => {
@@ -137,6 +138,7 @@ export function useQuestBgm(
   const toggle = useCallback(() => {
     if (isPlaying) {
       desiredPlayingRef.current = false;
+      setMusicEnabled(false);
       try {
         repository.save({ enabled: false });
       } catch {
@@ -156,6 +158,7 @@ export function useQuestBgm(
       return;
     }
     desiredPlayingRef.current = true;
+    setMusicEnabled(true);
     try {
       repository.save({ enabled: true });
     } catch {
@@ -175,6 +178,7 @@ export function useQuestBgm(
   return {
     hasBgm: Boolean(audioUrl),
     isPlaying,
+    musicEnabled,
     showAuthHint: showAuthHint && !suspended,
     toggle,
     authorize: () => requestPlay("user"),

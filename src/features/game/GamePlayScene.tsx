@@ -45,6 +45,7 @@ export interface GamePlaySceneProps {
   ) => ReactNode;
   retry?: ReactNode;
   notifications?: ReactNode;
+  minigame?: ReactNode;
   pending: boolean;
   navRef: RefObject<HTMLElement | null>;
   moveTo: (index: number) => void;
@@ -71,6 +72,7 @@ export function GamePlayScene({
   renderHeader,
   retry,
   notifications,
+  minigame,
   pending,
   navRef,
   moveTo,
@@ -203,6 +205,7 @@ export function GamePlayScene({
           : uiCopy.gamePlayPage.videoStopped}
       </span>
       {retry}
+      {minigame}
       <MediaViewer
         className={isDesktop ? "desktop-media-viewer" : undefined}
         state={flow.media}

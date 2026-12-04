@@ -157,3 +157,109 @@
 .rich-media-trigger img {
   display: block;
 }
+
+.minigame-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-overlay);
+  overscroll-behavior: contain;
+  background: var(--color-canvas);
+}
+
+.minigame-surface,
+.minigame-stage,
+.minigame-stage iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.minigame-safe-area {
+  position: absolute;
+  visibility: hidden;
+  padding: var(--safe-area-top) env(safe-area-inset-right, 0px)
+    var(--safe-area-bottom) env(safe-area-inset-left, 0px);
+}
+
+.minigame-exit.ui-button {
+  position: absolute;
+  z-index: 1;
+  top: max(12px, var(--safe-area-top));
+  right: max(12px, env(safe-area-inset-right, 0px));
+  background: var(--color-glass-floating);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-radius: var(--radius-round);
+}
+
+.minigame-status,
+.minigame-confirm {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-4);
+  background: var(--color-canvas);
+  text-align: center;
+}
+
+.minigame-ring.star-ring-loader {
+  width: 96px;
+}
+
+.minigame-confirm {
+  z-index: 2;
+  background: var(--color-overlay);
+}
+
+.minigame-confirm section {
+  width: min(100%, 380px);
+  padding: var(--space-6);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-panel);
+  background: var(--color-surface-raised);
+  box-shadow: inset 0 1px 0 var(--color-glass-highlight);
+}
+
+.minigame-confirm h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.minigame-confirm p {
+  color: var(--color-text-muted);
+}
+
+.minigame-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+}
+
+@media (min-width: 1100px) {
+  .minigame-exit.ui-button {
+    top: max(24px, var(--safe-area-top));
+    right: max(24px, env(safe-area-inset-right, 0px));
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .minigame-exit.ui-button,
+  .minigame-confirm {
+    background: var(--color-surface-raised);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@supports not (backdrop-filter: blur(20px)) {
+  .minigame-exit.ui-button {
+    background: var(--color-surface-raised);
+  }
+}

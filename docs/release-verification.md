@@ -11,7 +11,7 @@ pnpm exec playwright install chromium webkit
 pnpm verify:release
 ```
 
-`verify:release` 依次执行冻结锁文件安装、`check:release`、只读后端 API 探测，不上传文件、不修改线上数据。浏览器用模拟数据。端口默认 5184，可用 `E2E_PORT` 改为其他空闲端口；固定 `CI=true`，使用 Playwright 自带 Chromium 和 WebKit，不复用已运行的开发服务器。
+`verify:release` 依次执行冻结锁文件安装、`check:release`、只读后端 API 探测，不上传文件、不修改线上数据。浏览器用模拟数据。玩家端默认使用 5184，可通过 `E2E_PORT` 指定空闲端口。小游戏沙箱默认使用玩家端端口加一，可通过 `E2E_MINIGAME_PORT` 指定另一个空闲端口。发布验证固定 `CI=true`，使用 Playwright 自带 Chromium 和 WebKit，不复用已运行的开发服务器。小游戏双端深浅主题截图附在 Playwright 报告中。
 
 `check:release` 与 GitHub CI 共用同一入口 `scripts/check-release.mjs`：
 

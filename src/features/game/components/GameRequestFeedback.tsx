@@ -35,14 +35,16 @@ export function GameRetryDialog({
 }: {
   open: boolean;
   pending: boolean;
-  action: "answer" | "start";
+  action: "answer" | "start" | "minigame";
   onRetry: () => void;
   onDismiss: () => void;
 }) {
   const title =
     action === "answer"
       ? uiCopy.gameRequestFeedback.answerTitle
-      : uiCopy.gameRequestFeedback.startTitle;
+      : action === "minigame"
+        ? uiCopy.minigame.startTitle
+        : uiCopy.gameRequestFeedback.startTitle;
   return (
     <AppDialog
       overlayId="game-request-retry"
@@ -61,12 +63,16 @@ export function GameRetryDialog({
       <div className="game-retry-signal" aria-hidden="true">
         <BroadcastIcon weight="light" />
       </div>
-      <p className="eyebrow">{uiCopy.gameRequestFeedback.eyebrow}</p>
+      {action !== "minigame" && (
+        <p className="eyebrow">{uiCopy.gameRequestFeedback.eyebrow}</p>
+      )}
       <h2>{title}</h2>
       <p className="game-retry-detail">
         {action === "answer"
           ? uiCopy.gameRequestFeedback.answerDescription
-          : uiCopy.gameRequestFeedback.startDescription}
+          : action === "minigame"
+            ? uiCopy.minigame.startDescription
+            : uiCopy.gameRequestFeedback.startDescription}
       </p>
       <div className="game-retry-actions" aria-busy={pending}>
         <Button onClick={onRetry} disabled={pending}>

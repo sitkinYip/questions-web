@@ -1,6 +1,11 @@
+import type {
+  GameMinigameConfig,
+  GameMinigameSubmissionMeta,
+} from "@/api/game.contracts";
+
 export type QuestId = string;
 
-export type QuestKind = "text" | "choice";
+export type QuestKind = "text" | "choice" | "minigame";
 
 export type QuestAvailability =
   | { status: "available" }
@@ -70,6 +75,7 @@ export interface Quest {
   step: number;
   revision: string;
   kind: QuestKind;
+  minigame?: GameMinigameConfig | null;
   title?: string;
   displayName?: string;
   answerPlaceholder?: string;
@@ -98,6 +104,8 @@ export interface QuestAttempt {
   status: AttemptStatus;
   input: string;
   wrongCount: number;
+  hasPenalty?: boolean;
+  lastSubmissionMeta?: GameMinigameSubmissionMeta | null;
   penaltyEndsAt: number | null;
   completedAt: number | null;
 }

@@ -11,6 +11,7 @@ import {
   QuestPenaltyNotice,
 } from "@/features/quest/QuestAnswerForm";
 import { AnswerFeedback } from "@/features/quest/AnswerFeedback";
+import { MinigameLauncher } from "@/features/minigame/MinigameLauncher";
 import type { QuestCardProps } from "@/features/quest/quest-card.types";
 
 /** 桌面端题目阅读卡 + 卡片下方独立输入栏，与预览结构保持一致。 */
@@ -149,7 +150,11 @@ export function DesktopQuestCard(props: QuestCardProps) {
       </article>
 
       <div className="quest-inline-dock">
-        <QuestAnswerForm {...props} hidePenalty />
+        {activeQuest.kind === "minigame" ? (
+          <MinigameLauncher {...props} />
+        ) : (
+          <QuestAnswerForm {...props} hidePenalty />
+        )}
       </div>
     </div>
   );

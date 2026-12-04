@@ -1,9 +1,29 @@
 import type {
   GameAssignmentSummary,
+  GameMinigameConfig,
   GameNotification,
   GamePlayer,
   GameReward,
 } from "@/api/game.contracts";
+
+export function makeMinigameConfig(
+  overrides: Partial<GameMinigameConfig> = {},
+): GameMinigameConfig {
+  return {
+    entryUrl:
+      "https://games.sitkin.top/minigames/star-trail/0000000001/index.html",
+    slug: "star-trail",
+    versionHash: "0000000001",
+    judgeMode: "score",
+    minScore: 80,
+    bgmPolicy: "pause_host",
+    orientation: "any",
+    allowReplay: true,
+    actionLabel: "",
+    gameConfig: { stars: 3 },
+    ...overrides,
+  };
+}
 
 export function makePlayer(): GamePlayer {
   return {

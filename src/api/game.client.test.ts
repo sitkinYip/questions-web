@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { z } from "zod";
 import { authState, gameApi, gameRequest } from "@/api/game.client";
+import { makeAssignment, makeMinigameConfig } from "@/test/game-fixtures";
 
 const player = {
   id: "alice",
@@ -30,6 +31,105 @@ afterEach(() => {
 });
 
 describe("authenticated game transport", () => {
+  it("按小游戏契约签票和结算，省略空的普通答案", async () => {
+    const time = new Date().toISOString();
+    const signed = {
+      mode: "play",
+      attemptToken: "ticket",
+      startedAt: time,
+      expiresAt: time,
+      serverTime: time,
+    };
+    const minigame = makeMinigameConfig();
+    const assignment = {
+      ...makeAssignment(),
+      currentIndex: 0,
+      presentation: {},
+      completionTarget: null,
+      serverTime: time,
+      clues: [],
+      levels: [
+        {
+          id: "step",
+          position: 1,
+          xp: 25,
+          autoNext: false,
+          completedAt: "",
+          wrongCount: 1,
+          cooldownUntil: time,
+          locked: false,
+          presentationOverride: {},
+          lastAnswer: "",
+          hasPenalty: true,
+          question: {
+            id: "mini",
+            kind: "minigame",
+            title: "星轨",
+            placeholder: "",
+            content: [],
+            options: [],
+            minigame,
+          },
+          lastSubmissionMeta: {
+            outcome: "failed",
+            score: 78,
+            summary: "",
+            durationMs: 2000,
+            stats: null,
+          },
+        },
+      ],
+    };
+    const settled = {
+      result: "incorrect",
+      xpDelta: 0,
+      rewardIds: [],
+      assignment,
+      player,
+      nextAttemptToken: "ticket-2",
+      rejectedReason: "MIN_DURATION_NOT_MET",
+    };
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(json(signed))
+      .mockResolvedValueOnce(json(settled));
+    vi.stubGlobal("fetch", fetcher);
+    const controller = new AbortController();
+    expect(
+      await gameApi.startMinigameAttempt(
+        "id/slash",
+        "step",
+        "start-1",
+        controller.signal,
+      ),
+    ).toEqual(signed);
+    const input = {
+      outcome: "failed" as const,
+      attemptToken: "ticket",
+      score: 78,
+    };
+    expect(
+      await gameApi.submitAnswer(
+        "id/slash",
+        "step",
+        undefined,
+        "round-1",
+        input,
+        controller.signal,
+      ),
+    ).toEqual(settled);
+    expect(fetcher.mock.calls[0][0]).toMatch(/\/id%2Fslash\/minigame\/start$/);
+    expect(JSON.parse(fetcher.mock.calls[0][1].body)).toEqual({
+      sessionLevelId: "step",
+      requestId: "start-1",
+    });
+    expect(fetcher.mock.calls[1][0]).toMatch(/\/id%2Fslash\/answers$/);
+    expect(JSON.parse(fetcher.mock.calls[1][1].body)).toEqual({
+      sessionLevelId: "step",
+      requestId: "round-1",
+      minigame: input,
+    });
+  });
   it("restores legacy authentication and does not resurrect it after logout", () => {
     const previous = { token: "previous-token", playerId: "alice" };
     localStorage.setItem("questions:v2:auth", JSON.stringify(previous));

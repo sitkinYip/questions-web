@@ -41,6 +41,10 @@
 [data-motion-surface][data-exiting="true"] {
   pointer-events: none;
 }
+.minigame-overlay[data-motion-overlay],
+.minigame-overlay .minigame-surface[data-motion-surface] {
+  animation: none;
+}
 [data-motion-overlay][data-suspended="true"] {
   animation: none;
 }

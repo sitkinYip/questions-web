@@ -8,6 +8,8 @@ import {
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { EditorPreview } from "./EditorPreview";
+import { uiCopy } from "@/config/ui-copy";
+import { makeMinigameConfig } from "@/test/game-fixtures";
 
 const originalParent = window.parent;
 const parentWindow = { postMessage: vi.fn() };
@@ -278,4 +280,68 @@ it("previews earned star letters using local session state without API writes", 
   expect(screen.getByRole("heading", { name: "星海信笺" })).toBeInTheDocument();
   expect(fetch).not.toHaveBeenCalled();
   expect(storage).not.toHaveBeenCalled();
+});
+
+it("题目预览显示小游戏挑战、冷却和战绩，不载入游戏或写入业务接口", () => {
+  const fetch = vi.spyOn(window, "fetch");
+  setup();
+  const copy = uiCopy.minigame;
+  const draft = {
+    kind: "question",
+    value: {
+      id: "mini",
+      kind: "minigame",
+      title: copy.demoTitle,
+      placeholder: "",
+      content: [],
+      options: [],
+      minigame: makeMinigameConfig(),
+    },
+  };
+  send({ ...message, state: "unanswered", draft });
+  fireEvent.click(screen.getByRole("button", { name: copy.startChallenge }));
+  expect(screen.getByText(copy.previewNotice)).toBeVisible();
+  send({ ...message, revision: 2, state: "incorrect", draft });
+  expect(screen.getByRole("timer")).toHaveTextContent("00:12");
+  expect(
+    screen.getByRole("button", { name: copy.cooldown(12) }),
+  ).toBeDisabled();
+  send({ ...message, revision: 3, state: "completed", draft });
+  expect(
+    screen.getByText(`${copy.completed} · ${copy.previewPassed}`),
+  ).toBeVisible();
+  expect(screen.getByRole("button", { name: copy.replay })).toBeEnabled();
+  expect(document.querySelector("iframe")).toBeNull();
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it("场次预览可本地模拟小游戏冷却和通关", () => {
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+  const fetch = vi.spyOn(window, "fetch");
+  setup();
+  const copy = uiCopy.minigame;
+  const value = sessionFixture();
+  const level = value.assignment.levels[0];
+  level.question = {
+    ...level.question!,
+    kind: "minigame",
+    minigame: makeMinigameConfig(),
+  };
+  level.hasPenalty = true;
+  send({ ...message, draft: { kind: "session", value } });
+  fireEvent.change(screen.getByRole("combobox", { name: "当前关卡" }), {
+    target: { value: "l1" },
+  });
+  expect(
+    screen.getByRole("button", { name: copy.startChallenge }),
+  ).toBeEnabled();
+  fireEvent.click(screen.getByRole("button", { name: "模拟答错" }));
+  expect(
+    screen.getByRole("button", { name: copy.cooldown(12) }),
+  ).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: "模拟答对" }));
+  expect(document.querySelector(".minigame-record")).toHaveTextContent(
+    copy.previewPassed,
+  );
+  expect(fetch).not.toHaveBeenCalled();
 });

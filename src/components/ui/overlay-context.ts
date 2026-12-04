@@ -15,6 +15,7 @@ export const overlayPriority = {
   rank: 40,
   content: 60,
   media: 70,
+  minigame: 75,
   confirmation: 80,
   completion: 100,
 } as const;

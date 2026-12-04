@@ -12,6 +12,7 @@ export interface AnswerBurstState {
   xpDelta: number;
   nextIndex: number | null;
   hasClues: boolean;
+  preserveAdvance?: boolean;
 }
 
 export type PresentationStep =
@@ -125,7 +126,8 @@ export function useGamePresentation(onAdvance: (index: number) => void) {
     const current = burst;
     setBurst(null);
     // 玩家主动点击“下一题”时直接切题并跳过重复的延迟前进；点背景/Esc 则留在当前题。
-    queue.current = queue.current.filter((step) => step.type !== "advance");
+    if (!shouldAdvance || !current?.preserveAdvance)
+      queue.current = queue.current.filter((step) => step.type !== "advance");
     if (
       shouldAdvance &&
       current?.nextIndex !== null &&

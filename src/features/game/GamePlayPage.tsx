@@ -9,6 +9,7 @@ import { GameRetryDialog } from "@/features/game/components/GameRequestFeedback"
 import { createRequestId } from "@/shared/request-id";
 import {
   useEffect,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -22,7 +23,16 @@ import {
   isFatalGameError,
   isRetryableGameError,
 } from "@/api/game.client";
-import type { GameAssignment } from "@/api/game.contracts";
+import type { GameAnswerResult, GameAssignment } from "@/api/game.contracts";
+import { MiniGameModal } from "@/features/minigame/MiniGameModal";
+import {
+  computeServerTimeOffsetMs,
+  type MinigameMode,
+} from "@/features/minigame/protocol";
+import {
+  minigameHostState,
+  type MinigameSession,
+} from "@/features/minigame/useMinigameBridge";
 import type { QuestAvailability, QuestClue } from "@/domain/quest/types";
 import { createQuestAnswerGuideRepository } from "@/infrastructure/storage/quest-guide.repository";
 import { createNarrativeAttentionRepository } from "@/infrastructure/storage/narrative-attention.repository";
@@ -71,7 +81,7 @@ export function GamePlayPage() {
         <GameFailure error={query.error} retry={() => void query.refetch()} />
       </main>
     );
-  return <GamePlayView key={id} assignment={query.data!} />;
+  return <GamePlayView key={`${player.id}:${id}`} assignment={query.data!} />;
 }
 
 export function GamePlayView({ assignment }: { assignment: GameAssignment }) {
@@ -149,9 +159,11 @@ export function GamePlayView({ assignment }: { assignment: GameAssignment }) {
     }
     if (!locate) return;
     answerFormRef.current?.scrollIntoView({
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "auto"
-        : "smooth",
+      behavior:
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "auto"
+          : "smooth",
       block: "center",
     });
     setHighlightAnswerForm(true);
@@ -176,9 +188,9 @@ export function GamePlayView({ assignment }: { assignment: GameAssignment }) {
   const request = useRef<{ answer: string; level: string; key: string } | null>(
     null,
   );
-  const [retryAction, setRetryAction] = useState<"answer" | "start" | null>(
-    null,
-  );
+  const [retryAction, setRetryAction] = useState<
+    "answer" | "start" | "minigame" | null
+  >(null);
   const [startKey] = useState(createRequestId);
   const [now, setNow] = useState(Date.now);
   const [offset, setOffset] = useState(
@@ -211,17 +223,54 @@ export function GamePlayView({ assignment }: { assignment: GameAssignment }) {
         0,
         active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2,
       ),
-      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches
-        ? "auto"
-        : "smooth",
+      behavior:
+        typeof window.matchMedia === "function" &&
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "auto"
+          : "smooth",
     });
   }, [activeIndex]);
   const content = step?.question,
     override = step?.presentationOverride;
+  const minigameScope = JSON.stringify([
+    player.id,
+    assignment.id,
+    step?.id,
+    content?.minigame?.entryUrl,
+    assignment.status === "cancelled",
+  ]);
+  const [gameLaunch, setGameLaunch] = useState<{
+    scope: string;
+    session: MinigameSession | null;
+  } | null>(null);
+  const [previousMinigameScope, setPreviousMinigameScope] =
+    useState(minigameScope);
+  if (previousMinigameScope !== minigameScope) {
+    setPreviousMinigameScope(minigameScope);
+    setGameLaunch(null);
+    if (retryAction === "minigame") setRetryAction(null);
+  }
+  const launchRequest = useRef<{
+    key: string;
+    scope: string;
+    controller: AbortController | null;
+  } | null>(null);
+  const gameSession =
+    gameLaunch?.scope === minigameScope ? gameLaunch.session : null;
+  const minigameLaunching =
+    gameLaunch?.scope === minigameScope && gameLaunch.session === null;
+  useLayoutEffect(
+    () => () => {
+      launchRequest.current?.controller?.abort();
+      launchRequest.current = null;
+    },
+    [minigameScope],
+  );
   const { bgmUrl, background } = resolveLevelPresentation(assignment, override);
   const bgm = useQuestBgm(
     bgmUrl || undefined,
-    flow.media?.type === "video",
+    flow.media?.type === "video" ||
+      gameSession?.config.bgmPolicy === "pause_host",
     player.id,
   );
   const combinations = selectCombinationClues(
@@ -266,95 +315,106 @@ export function GamePlayView({ assignment }: { assignment: GameAssignment }) {
         request.current.key,
       );
     },
-    onSuccess: (result) => {
-      setRetryAction(null);
-      request.current = null;
-      client.setQueryData(
-        ["game", player.id, "assignment", assignment.id],
-        result.assignment,
-      );
-      setPlayer(result.player);
-      if (result.result === "incorrect") {
-        const attempt = result.assignment.levels.find(
-          (level) => level.id === step.id,
-        );
-        showFeedback(
-          attempt?.locked
-            ? uiCopy.gamePlayPage.locked
-            : attempt?.cooldownUntil
-              ? uiCopy.gamePlayPage.penalty
-              : uiCopy.gamePlayPage.incorrect,
-          "danger",
-          3000,
-        );
-        return;
-      }
-      if (result.result === "already_completed") return;
-      const settled = result.assignment;
-      const completed = settled.status === "completed";
-      showFeedback(
-        completed
-          ? uiCopy.gamePlayPage.allCompleted
-          : uiCopy.gamePlayPage.correct,
-        "success",
-      );
-      const sequence = answerPresentationSteps(
-        assignment,
-        settled,
-        step.id,
-        result.effects,
-      );
-      if (result.player.level.order > player.level.order)
-        sequence.push({
-          type: "rank",
-          rank: {
-            code: String(result.player.level.order),
-            name: result.player.level.name,
-            isSpecial: false,
-            numericValue: result.player.level.order,
-          },
-        });
-      // 无立即阻断弹窗（自动播放线索/终章完成弹窗）时，展示答对星芒庆祝演出
-      const firstStep = sequence[0];
-      const hasImmediateModal =
-        firstStep?.type === "clue" || firstStep?.type === "completion";
-      if (!hasImmediateModal) {
-        const nextLevelIndex =
-          !completed && settled.levels[activeIndex + 1]?.question
-            ? activeIndex + 1
-            : null;
-        const unlockedForStep = selectClueViews(settled.clues, {
-          assignmentId: settled.id,
-          totalLevels: settled.totalLevels,
-          sessionLevel: step.id,
-          levelOrder: settled.levels.map((level) => level.id),
-        });
-        sequence.unshift({
-          type: "burst",
-          burst: {
-            title: completed ? "全部完成" : "回答正确",
-            xpDelta:
-              result.xpDelta ??
-              Math.max(0, result.player.totalXp - player.totalXp),
-            nextIndex: nextLevelIndex,
-            hasClues: unlockedForStep.length > 0,
-          },
-        });
-      }
-      flow.start(sequence);
-      void invalidateGameList(client, player.id, "rewards");
-    },
+    onSuccess: settleAnswer,
     onError: (error) => {
       if (isRetryableGameError(error)) setRetryAction("answer");
       else {
         setRetryAction(null);
         showFeedback(error.message, "danger");
       }
-      void client.invalidateQueries({
-        queryKey: ["game", player.id, "assignment", assignment.id],
-      });
+      refreshAssignment();
     },
   });
+  const assignmentKey = ["game", player.id, "assignment", assignment.id];
+  function refreshAssignment() {
+    void client.invalidateQueries({ queryKey: assignmentKey });
+  }
+  function settleAnswer(result: GameAnswerResult) {
+    setRetryAction(null);
+    request.current = null;
+    void client.cancelQueries({ queryKey: assignmentKey, exact: true });
+    client.setQueryData(assignmentKey, result.assignment);
+    setPlayer(result.player);
+    if (result.result === "incorrect") {
+      const attempt = result.assignment.levels.find(
+        (level) => level.id === step.id,
+      );
+      showFeedback(
+        attempt?.locked
+          ? uiCopy.gamePlayPage.locked
+          : attempt?.cooldownUntil
+            ? uiCopy.gamePlayPage.penalty
+            : uiCopy.gamePlayPage.incorrect,
+        "danger",
+        3000,
+      );
+      return;
+    }
+    if (result.result === "already_completed") return;
+    const settled = result.assignment;
+    const completed = settled.status === "completed";
+    showFeedback(
+      completed
+        ? uiCopy.gamePlayPage.allCompleted
+        : uiCopy.gamePlayPage.correct,
+      "success",
+    );
+    const sequence = answerPresentationSteps(
+      assignment,
+      settled,
+      step.id,
+      result.effects,
+    );
+    if (result.player.level.order > player.level.order)
+      sequence.push({
+        type: "rank",
+        rank: {
+          code: String(result.player.level.order),
+          name: result.player.level.name,
+          isSpecial: false,
+          numericValue: result.player.level.order,
+        },
+      });
+    // 小游戏先展示经验结算，再播放自动线索或终章演出。
+    const firstStep = sequence[0];
+    const hasImmediateModal =
+      firstStep?.type === "clue" || firstStep?.type === "completion";
+    const isMinigame = content?.kind === "minigame";
+    if (!hasImmediateModal || isMinigame) {
+      const preserveAdvance = isMinigame && step.autoNext;
+      const nextLevelIndex =
+        !completed &&
+        !preserveAdvance &&
+        !(isMinigame && hasImmediateModal) &&
+        settled.levels[activeIndex + 1]?.question
+          ? activeIndex + 1
+          : null;
+      const unlockedForStep = selectClueViews(settled.clues, {
+        assignmentId: settled.id,
+        totalLevels: settled.totalLevels,
+        sessionLevel: step.id,
+        levelOrder: settled.levels.map((level) => level.id),
+      });
+      sequence.unshift({
+        type: "burst",
+        burst: {
+          title: isMinigame
+            ? uiCopy.minigame.completed
+            : completed
+              ? "全部完成"
+              : "回答正确",
+          xpDelta:
+            result.xpDelta ??
+            Math.max(0, result.player.totalXp - player.totalXp),
+          nextIndex: nextLevelIndex,
+          hasClues: unlockedForStep.length > 0,
+          preserveAdvance,
+        },
+      });
+    }
+    flow.start(sequence);
+    void invalidateGameList(client, player.id, "rewards");
+  }
   const serverNow = now + offset;
   const expired = Boolean(
     assignment.endsAt && Date.parse(assignment.endsAt) <= serverNow,
@@ -370,15 +430,106 @@ export function GamePlayView({ assignment }: { assignment: GameAssignment }) {
     : expired
       ? { status: "ended", endedAt: Date.parse(assignment.endsAt) }
       : { status: "available" };
+  async function launchMinigame(mode: MinigameMode) {
+    const config = content?.minigame;
+    if (
+      content?.kind !== "minigame" ||
+      !config ||
+      !step ||
+      expired ||
+      waiting ||
+      gameSession ||
+      flow.busy ||
+      launchRequest.current?.controller
+    )
+      return;
+    const hasPenalty = step.hasPenalty ?? false;
+    if (mode === "replay") {
+      if (!step.completedAt || !config.allowReplay) return;
+      setGameLaunch({
+        scope: minigameScope,
+        session: {
+          assignmentId: assignment.id,
+          levelId: step.id,
+          config,
+          mode,
+          hasPenalty,
+          attemptToken: null,
+          timeOffset: offset,
+          state: minigameHostState(step, assignment.serverTime),
+        },
+      });
+      return;
+    }
+    if (
+      step.completedAt ||
+      step.locked ||
+      cooling ||
+      assignment.status !== "active"
+    )
+      return;
+    const controller = new AbortController();
+    const key =
+      launchRequest.current?.scope === minigameScope
+        ? launchRequest.current.key
+        : createRequestId();
+    launchRequest.current = { scope: minigameScope, key, controller };
+    setGameLaunch({ scope: minigameScope, session: null });
+    clearFeedback();
+    try {
+      const started = await gameApi.startMinigameAttempt(
+        assignment.id,
+        step.id,
+        key,
+        controller.signal,
+      );
+      if (controller.signal.aborted) return;
+      launchRequest.current = null;
+      setRetryAction(null);
+      setGameLaunch({
+        scope: minigameScope,
+        session: {
+          ...started,
+          assignmentId: assignment.id,
+          levelId: step.id,
+          config,
+          hasPenalty,
+          timeOffset: computeServerTimeOffsetMs(started.serverTime),
+          state: minigameHostState(step, started.serverTime),
+        },
+      });
+      if (started.mode === "replay") refreshAssignment();
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      setGameLaunch(null);
+      if (isRetryableGameError(error)) {
+        launchRequest.current = { scope: minigameScope, key, controller: null };
+        setRetryAction("minigame");
+      } else {
+        launchRequest.current = null;
+        setRetryAction(null);
+        showFeedback(
+          error instanceof Error
+            ? error.message
+            : uiCopy.gameClient.requestFailed,
+          "danger",
+        );
+      }
+      refreshAssignment();
+    }
+  }
   const moveTo = (index: number) => {
-    if (!assignment.levels[index]?.question || submit.isPending) return;
+    if (!assignment.levels[index]?.question || submit.isPending || gameSession)
+      return;
     flow.reset();
+    setGameLaunch(null);
+    setRetryAction(null);
     setActiveIndex(index);
     clearFeedback();
     submit.reset();
   };
   const swipe = useHorizontalSwipe({
-    disabled: submit.isPending || flow.busy,
+    disabled: submit.isPending || flow.busy || !!gameSession,
     onSwipeLeft: () => moveTo(activeIndex + 1),
     onSwipeRight: () => moveTo(activeIndex - 1),
   });
@@ -451,6 +602,7 @@ export function GamePlayView({ assignment }: { assignment: GameAssignment }) {
               activeQuest: {
                 id: step.id,
                 kind: content.kind,
+                minigame: content.minigame,
                 title:
                   (override?.hideTitle ?? assignment.presentation.hideTitle)
                     ? undefined
@@ -462,9 +614,14 @@ export function GamePlayView({ assignment }: { assignment: GameAssignment }) {
                 clues: activeClues,
               },
               activeAttempt: {
+                hasPenalty: step.hasPenalty,
+                lastSubmissionMeta: step.lastSubmissionMeta,
                 status: step.completedAt
                   ? "completed"
-                  : step.locked || step.cooldownUntil
+                  : step.locked ||
+                      (content.kind === "minigame"
+                        ? cooling
+                        : step.cooldownUntil)
                     ? "penalized"
                     : step.wrongCount
                       ? "incorrect"
@@ -498,6 +655,8 @@ export function GamePlayView({ assignment }: { assignment: GameAssignment }) {
               isTemporarilyLocked: cooling,
               now: serverNow,
               pending: submit.isPending,
+              minigameLaunching,
+              onLaunchMinigame: (mode) => void launchMinigame(mode),
               canMoveNext:
                 !!step.completedAt &&
                 !!assignment.levels[activeIndex + 1]?.question,
@@ -527,6 +686,15 @@ export function GamePlayView({ assignment }: { assignment: GameAssignment }) {
       retainedCombination={retainedCombination}
       guideSeen={guideSeen}
       closeAnswerGuide={closeAnswerGuide}
+      minigame={
+        <MiniGameModal
+          session={gameSession}
+          muted={!bgm.musicEnabled}
+          onClose={() => setGameLaunch(null)}
+          onSettled={settleAnswer}
+          onRequestError={refreshAssignment}
+        />
+      }
       renderHeader={(trailing, floatingState) => (
         <GameHeader
           title={assignment.title}
@@ -551,10 +719,11 @@ export function GamePlayView({ assignment }: { assignment: GameAssignment }) {
         <GameRetryDialog
           open={retryAction !== null}
           action={retryAction ?? "answer"}
-          pending={submit.isPending || start.isPending}
+          pending={submit.isPending || start.isPending || minigameLaunching}
           onDismiss={() => setRetryAction(null)}
           onRetry={() => {
             if (retryAction === "start") start.mutate();
+            else if (retryAction === "minigame") void launchMinigame("play");
             else submit.mutate(request.current ?? undefined);
           }}
         />
@@ -562,7 +731,7 @@ export function GamePlayView({ assignment }: { assignment: GameAssignment }) {
       notifications={
         <GameNotificationCenter
           key={assignment.id}
-          blocked={flow.busy}
+          blocked={flow.busy || !!gameSession}
           onOpenImages={flow.openImages}
           onOpenVideo={flow.openVideo}
         />
