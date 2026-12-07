@@ -1,3 +1,11 @@
+import {
+  isJsapiMethod,
+  isPlainObject,
+  type JsapiManifest,
+  type JsapiRequestPayload,
+  type JsapiResponse,
+} from "./jsapi/types";
+
 export const MINIGAME_PROTOCOL_VERSION = 1;
 export const BOOT_MESSAGE_TYPE = "starward:boot";
 export const CONNECT_MESSAGE_TYPE = "starward:connect";
@@ -27,6 +35,7 @@ export type HostContext = {
     minScore?: number;
   };
   state: HostState;
+  jsapi?: JsapiManifest;
 };
 export type ContextUpdate = Pick<
   HostContext,
@@ -49,6 +58,7 @@ export type HostMessage =
   | { type: "host:init"; payload: HostContext }
   | { type: "host:contextUpdate"; payload: ContextUpdate }
   | { type: "host:stateUpdate"; payload: HostState }
+  | JsapiResponse
   | {
       type: "host:response";
       requestId: string;
@@ -65,10 +75,15 @@ export type GameMessage =
   | {
       type: "game:ready";
       payload: {
-        capabilities: { inGameCooldown: boolean; inGameRetry: boolean };
+        capabilities: {
+          inGameCooldown: boolean;
+          inGameRetry: boolean;
+          customExit: boolean;
+        };
       };
     }
   | { type: "game:submit"; requestId: string; payload: SubmitPayload }
+  | { type: "game:jsapi"; requestId: string; payload: JsapiRequestPayload }
   | {
       type: "game:exit";
       payload: {
@@ -81,12 +96,6 @@ export type GameMessage =
       payload: { name: string; payload?: Record<string, unknown> };
     };
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  if (typeof value !== "object" || value === null) return false;
-  const prototype = Object.getPrototypeOf(value);
-  return prototype === Object.prototype || prototype === null;
-}
-
 const isString = (value: unknown): value is string => typeof value === "string";
 const isIdentifier = (value: unknown): value is string =>
   isString(value) && value.trim().length > 0;
@@ -96,7 +105,7 @@ const optional = (value: unknown, guard: (value: unknown) => boolean) =>
   value === undefined || guard(value);
 
 export function parseBootMessage(raw: unknown) {
-  return isRecord(raw) &&
+  return isPlainObject(raw) &&
     raw.type === BOOT_MESSAGE_TYPE &&
     raw.protocolVersion === MINIGAME_PROTOCOL_VERSION
     ? { type: BOOT_MESSAGE_TYPE, protocolVersion: MINIGAME_PROTOCOL_VERSION }
@@ -118,25 +127,28 @@ function isSubmitPayload(
     optional(
       value.stats,
       (stats) =>
-        isRecord(stats) &&
+        isPlainObject(stats) &&
         Object.values(stats).every((item) => isNumber(item) || isString(item)),
     )
   );
 }
 
 export function parseGameMessage(raw: unknown): GameMessage | null {
-  if (!isRecord(raw) || !isRecord(raw.payload)) return null;
+  if (!isPlainObject(raw) || !isPlainObject(raw.payload)) return null;
   const { payload, requestId } = raw;
   switch (raw.type) {
     case "game:ready": {
       const { capabilities } = payload;
-      if (!isRecord(capabilities)) return null;
-      const { inGameCooldown, inGameRetry } = capabilities;
+      if (!isPlainObject(capabilities)) return null;
+      const { inGameCooldown, inGameRetry, customExit = false } = capabilities;
       return typeof inGameCooldown === "boolean" &&
-        typeof inGameRetry === "boolean"
+        typeof inGameRetry === "boolean" &&
+        typeof customExit === "boolean"
         ? {
             type: raw.type,
-            payload: { capabilities: { inGameCooldown, inGameRetry } },
+            payload: {
+              capabilities: { inGameCooldown, inGameRetry, customExit },
+            },
           }
         : null;
     }
@@ -144,6 +156,15 @@ export function parseGameMessage(raw: unknown): GameMessage | null {
       return isIdentifier(requestId) && isSubmitPayload(payload)
         ? { type: raw.type, requestId, payload }
         : null;
+    case "game:jsapi": {
+      const { method, params } = payload;
+      return isIdentifier(requestId) &&
+        requestId.length <= 100 &&
+        isJsapiMethod(method) &&
+        (params === undefined || isPlainObject(params))
+        ? { type: raw.type, requestId, payload: { method, params } }
+        : null;
+    }
     case "game:exit": {
       const { reason, message } = payload;
       return (reason === undefined ||
@@ -156,7 +177,7 @@ export function parseGameMessage(raw: unknown): GameMessage | null {
     }
     case "game:event":
       return isIdentifier(payload.name) &&
-        (payload.payload === undefined || isRecord(payload.payload))
+        (payload.payload === undefined || isPlainObject(payload.payload))
         ? {
             type: raw.type,
             payload: { name: payload.name, payload: payload.payload },

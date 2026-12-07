@@ -12,6 +12,7 @@ import {
 } from "@/features/quest/QuestAnswerForm";
 import { AnswerFeedback } from "@/features/quest/AnswerFeedback";
 import { MinigameLauncher } from "@/features/minigame/MinigameLauncher";
+import { MinigameRecord } from "@/features/minigame/MinigameRecord";
 import type { QuestCardProps } from "@/features/quest/quest-card.types";
 
 /** 桌面端题目阅读卡 + 卡片下方独立输入栏，与预览结构保持一致。 */
@@ -112,6 +113,12 @@ export function DesktopQuestCard(props: QuestCardProps) {
               autoDismiss={feedbackAutoDismiss}
             />
           )}
+          {activeQuest.kind === "minigame" && (
+            <MinigameRecord
+              activeQuest={activeQuest}
+              activeAttempt={activeAttempt}
+            />
+          )}
         </div>
 
         {feedback && feedbackTone !== "neutral" && (
@@ -149,13 +156,13 @@ export function DesktopQuestCard(props: QuestCardProps) {
         </div>
       </article>
 
-      <div className="quest-inline-dock">
-        {activeQuest.kind === "minigame" ? (
-          <MinigameLauncher {...props} />
-        ) : (
+      {activeQuest.kind === "minigame" ? (
+        <MinigameLauncher {...props} dockClassName="quest-inline-dock" />
+      ) : (
+        <div className="quest-inline-dock">
           <QuestAnswerForm {...props} hidePenalty />
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

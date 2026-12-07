@@ -1,4 +1,8 @@
 import { uiCopy } from "../src/config/ui-copy.ts";
+import {
+  JSAPI_METHODS,
+  JSAPI_VERSION,
+} from "../src/features/minigame/jsapi/types.ts";
 
 export const demoPath = "/minigames/star-trail/0000000001/index.html";
 
@@ -23,10 +27,12 @@ export function mockMinigamePage() {
     .stars button[data-lit] { background: var(--color-accent); color: var(--color-on-accent); }
     button:disabled { opacity: .6; cursor: default; }
     button:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+    #exit { position: absolute; top: max(12px, env(safe-area-inset-top)); right: max(12px, env(safe-area-inset-right)); width: 44px; padding: 0; }
     [role="status"] { min-height: 26px; }
   </style>
 </head>
 <body>
+  <button id="exit" aria-label="${copy.exit}${copy.label}" hidden>×</button>
   <main>
     <h1>${copy.demoTitle}</h1>
     <p>${copy.demoSequence}</p>
@@ -40,9 +46,12 @@ export function mockMinigamePage() {
     const stars = Array.from(document.querySelectorAll('.stars button'));
     const status = document.querySelector('[role=status]');
     const retry = document.querySelector('#retry');
+    const exit = document.querySelector('#exit');
+    const exitMethod = ${JSON.stringify(JSAPI_METHODS.UI_REQUEST_EXIT)};
     const cooldownText = ${JSON.stringify(copy.cooldown(0).slice(1))};
     let port, sessionId, state, pending, offset = 0, index = 0, request = 0, started = performance.now();
     let closing = false;
+    let exitRequest = 0;
     function sync(next) {
       state = next;
       offset = Date.parse(state.serverTime) - Date.now();
@@ -71,12 +80,20 @@ export function mockMinigamePage() {
           document.documentElement.dataset.theme = context.theme;
           status.textContent = '';
           sync(context.state);
-          port.postMessage({ type: 'game:ready', payload: { capabilities: { inGameCooldown: context.config.inGameCooldown !== false, inGameRetry: true } } });
+          const capabilities = { inGameCooldown: context.config.inGameCooldown !== false, inGameRetry: true };
+          if (context.config.customExit === true && context.jsapi?.version === ${JSAPI_VERSION} && context.jsapi.methods.includes(exitMethod)) {
+            capabilities.customExit = true;
+            exit.hidden = false;
+          }
+          port.postMessage({ type: 'game:ready', payload: { capabilities } });
         }
         if (message.type === 'host:contextUpdate') document.documentElement.dataset.theme = message.payload.theme;
         if (message.type === 'host:stateUpdate') {
           if (!message.payload.cooldownUntil) status.textContent = '';
           sync(message.payload);
+        }
+        if (message.type === 'host:jsapiResponse' && message.requestId === 'exit-' + exitRequest && message.ok) {
+          exit.dataset.outcome = message.data.outcome;
         }
         if (message.type === 'host:response' && message.requestId === String(request)) {
           if (!message.ok) {
@@ -103,6 +120,9 @@ export function mockMinigamePage() {
       } else render();
     }));
     retry.addEventListener('click', submit);
+    exit.addEventListener('click', () => {
+      port.postMessage({ type: 'game:jsapi', requestId: 'exit-' + ++exitRequest, payload: { method: exitMethod } });
+    });
     document.addEventListener('keydown', (event) => {
       if (event.key !== 'Escape' || !port) return;
       event.preventDefault();

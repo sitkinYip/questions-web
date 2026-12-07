@@ -254,6 +254,9 @@ describe("玩家端小游戏题卡", () => {
     expect(
       screen.getByRole("button", { name: uiCopy.minigame.starting }),
     ).toHaveAttribute("aria-busy", "true");
+    expect(
+      screen.getByRole("button", { name: uiCopy.minigame.starting }),
+    ).toHaveAttribute("aria-disabled", "true");
     fireEvent.click(screen.getByRole("button", { name: /02 第 2 题/ }));
     expect(start.mock.calls[0][3]?.aborted).toBe(true);
     await act(async () =>
@@ -283,7 +286,20 @@ describe("玩家端小游戏题卡", () => {
       const copy = uiCopy.minigame;
       const value = minigameAssignment();
       const level = value.levels[0];
-      const { client } = renderGame(value);
+      const question = level.question!;
+      const config = question.minigame!;
+      const { client } = renderGame(structuredClone(value));
+      const recordArea = desktop
+        ? screen.getByLabelText(uiCopy.desktopQuestCard.contentLabel)
+        : screen.getByRole("article", {
+            name: uiCopy.questCard.questionNumber(1),
+          });
+      const dockSelector = desktop
+        ? ".desktop-question-column > .quest-inline-dock"
+        : ".quest-layout > .quest-input-dock";
+      const otherDockSelector = desktop
+        ? ".quest-input-dock"
+        : ".quest-inline-dock";
       const update = () =>
         act(() =>
           client.setQueryData(
@@ -294,8 +310,9 @@ describe("玩家端小游戏题卡", () => {
       expect(
         screen
           .getByRole("button", { name: copy.startChallenge })
-          .closest(".quest-inline-dock"),
-      ).not.toBeNull();
+          .closest(dockSelector),
+      ).toBeInTheDocument();
+      expect(document.querySelector(otherDockSelector)).toBeNull();
       expect(screen.queryByPlaceholderText("输入你的答案")).toBeNull();
       level.cooldownUntil = new Date(Date.now() + 8000).toISOString();
       update();
@@ -325,6 +342,19 @@ describe("玩家端小游戏题卡", () => {
         screen.getByRole("button", { name: copy.startChallenge }),
       ).toBeDisabled();
       value.startsAt = "";
+      question.minigame = null;
+      update();
+      expect(await within(recordArea).findByText(copy.unavailable)).toHaveRole(
+        "status",
+      );
+      expect(
+        screen.getByRole("button", { name: copy.startChallenge }),
+      ).toBeDisabled();
+      expect(document.querySelector(dockSelector)).not.toHaveTextContent(
+        copy.unavailable,
+      );
+
+      question.minigame = config;
       level.completedAt = new Date().toISOString();
       level.lastSubmissionMeta = {
         outcome: "passed",
@@ -335,10 +365,36 @@ describe("玩家端小游戏题卡", () => {
       };
       update();
       expect(
-        await screen.findByText(`${copy.completed} · ${copy.previewPassed}`),
+        await within(recordArea).findByText(
+          `${copy.completed} · ${copy.previewPassed}`,
+        ),
       ).toBeInTheDocument();
-      expect(screen.getByText("90 分 · 18.5 秒")).toBeInTheDocument();
-      expect(screen.getByRole("button", { name: copy.replay })).toBeEnabled();
+      expect(
+        within(recordArea).getByText("90 分 · 18.5 秒"),
+      ).toBeInTheDocument();
+      const replay = screen.getByRole("button", { name: copy.replay });
+      const nextName = uiCopy.questAnswerForm.next;
+      expect(replay).toBeEnabled();
+      expect(replay.closest(dockSelector)).toHaveTextContent(copy.replay);
+      expect(screen.queryByRole("button", { name: nextName })).toBeNull();
+
+      const nextLevel = appendLevel(value, "next", "下一站");
+      update();
+      const next = await screen.findByRole("button", { name: nextName });
+      expect(next.closest(dockSelector)).toBe(replay.closest(dockSelector));
+
+      config.allowReplay = false;
+      update();
+      await waitFor(() => expect(replay).not.toBeInTheDocument());
+      expect(next.closest(dockSelector)).toBeInTheDocument();
+      expect(next).toBeEnabled();
+
+      nextLevel.question = null;
+      update();
+      await waitFor(() =>
+        expect(document.querySelector(dockSelector)).toBeNull(),
+      );
+      expect(within(recordArea).getByText("90 分 · 18.5 秒")).toBeVisible();
     },
   );
 

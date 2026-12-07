@@ -14,6 +14,7 @@ import {
 } from "@/features/quest/QuestAnswerForm";
 import { AnswerFeedback } from "@/features/quest/AnswerFeedback";
 import { MinigameLauncher } from "@/features/minigame/MinigameLauncher";
+import { MinigameRecord } from "@/features/minigame/MinigameRecord";
 import type { QuestCardProps } from "@/features/quest/quest-card.types";
 export type { QuestCardProps } from "@/features/quest/quest-card.types";
 
@@ -123,6 +124,13 @@ export function QuestCard(props: QuestCardProps) {
           </Fragment>
         )}
 
+        {activeQuest.kind === "minigame" && (
+          <MinigameRecord
+            activeQuest={activeQuest}
+            activeAttempt={activeAttempt}
+          />
+        )}
+
         {activeAttempt.status === "completed" && (
           <CluePanel
             clues={activeQuest.clues}
@@ -166,9 +174,7 @@ export function QuestCard(props: QuestCardProps) {
       </article>
 
       {activeQuest.kind === "minigame" ? (
-        <div className="quest-inline-dock">
-          <MinigameLauncher {...props} />
-        </div>
+        <MinigameLauncher {...props} dockClassName="quest-input-dock" />
       ) : (
         <div className="quest-input-dock">
           <QuestAnswerForm {...props} hidePenalty />

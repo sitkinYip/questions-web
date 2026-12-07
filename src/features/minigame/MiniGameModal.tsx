@@ -1,4 +1,12 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import { DeviceRotateIcon, XIcon } from "@phosphor-icons/react";
 import { minigameEntryUrl } from "@/api/game.schema";
 import type { GameApiError } from "@/api/game.client";
 import type { GameAnswerResult } from "@/api/game.contracts";
@@ -8,6 +16,7 @@ import { Button } from "@/components/ui/Button";
 import { overlayPriority } from "@/components/ui/overlay-context";
 import { useOptionalTheme } from "@/components/ui/theme-context";
 import { uiCopy } from "@/config/ui-copy";
+import { DESKTOP_LAYOUT_MIN_WIDTH } from "@/shared/layout/useDesktopLayout";
 import type { SafeArea } from "./protocol";
 import { useMinigameBridge, type MinigameSession } from "./useMinigameBridge";
 
@@ -35,6 +44,8 @@ export function MiniGameModal({
   const confirming = !!session && session === confirmSession;
   const exitRef = useRef<HTMLButtonElement>(null);
   const continueRef = useRef<HTMLButtonElement>(null);
+  const stageRef = useRef<HTMLDivElement>(null);
+  const restoreGameFocus = useRef(false);
   const valid =
     !!session && minigameEntryUrl.safeParse(session.config.entryUrl).success;
   function close() {
@@ -44,14 +55,24 @@ export function MiniGameModal({
   function requestExit() {
     if (session?.mode !== "play" || !valid) close();
     else if (confirming) {
+      restoreGameFocus.current = true;
       setConfirmSession(null);
-      exitRef.current?.focus();
     } else setConfirmSession(session);
   }
 
   useLayoutEffect(() => {
     if (confirming) continueRef.current?.focus();
+    else if (restoreGameFocus.current) {
+      restoreGameFocus.current = false;
+      (exitRef.current ?? stageRef.current)?.focus({ preventScroll: true });
+    }
   }, [confirming]);
+
+  const exitButton = (
+    <Button ref={exitRef} className="minigame-exit" onClick={requestExit}>
+      {copy.exit}
+    </Button>
+  );
 
   return (
     <AppDialog
@@ -66,23 +87,25 @@ export function MiniGameModal({
     >
       {session && (
         <>
-          <Button ref={exitRef} className="minigame-exit" onClick={requestExit}>
-            {copy.exit}
-          </Button>
           {valid ? (
             <GameFrame
               session={session}
               muted={muted}
               onClose={close}
-              onRequestExit={requestExit}
+              onRequestConfirmedExit={() => setConfirmSession(session)}
               onSettled={onSettled}
               onRequestError={onRequestError}
               confirming={confirming}
+              exitButton={exitButton}
+              stageRef={stageRef}
             />
           ) : (
-            <p className="minigame-status" role="alert">
-              {copy.unavailable}
-            </p>
+            <>
+              {exitButton}
+              <p className="minigame-status" role="alert">
+                {copy.unavailable}
+              </p>
+            </>
           )}
           {confirming && (
             <div className="minigame-confirm">
@@ -114,32 +137,41 @@ function GameFrame({
   session,
   muted,
   onClose,
-  onRequestExit,
+  onRequestConfirmedExit,
   onSettled,
   onRequestError,
   confirming,
+  exitButton,
+  stageRef,
 }: Omit<Props, "session"> & {
   session: MinigameSession;
   confirming: boolean;
-  onRequestExit: () => void;
+  onRequestConfirmedExit: () => void;
+  exitButton: ReactNode;
+  stageRef: RefObject<HTMLDivElement | null>;
 }) {
   const frameRef = useRef<HTMLIFrameElement>(null);
   const safeAreaRef = useRef<HTMLDivElement>(null);
   const [safeArea, setSafeArea] = useState<SafeArea>(emptySafeArea);
-  const [generation, setGeneration] = useState(0);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [mobilePortrait, setMobilePortrait] = useState(false);
+  const [dismissedHintSession, setDismissedHintSession] =
+    useState<MinigameSession | null>(null);
+  const showLandscapeHint =
+    session.config.orientation === "landscape" &&
+    mobilePortrait &&
+    dismissedHintSession !== session;
   const theme = useOptionalTheme()?.resolvedTheme ?? "dark";
   const context = useMemo(
     () => ({ theme, muted, reducedMotion, safeArea }),
     [theme, muted, reducedMotion, safeArea],
   );
-  const { status, reload } = useMinigameBridge({
+  const { status, customExit, generation, reload } = useMinigameBridge({
     frameRef,
     session,
     context,
-    generation,
     onClose,
-    onRequestExit,
+    onRequestConfirmedExit,
     onSettled,
     onRequestError,
   });
@@ -147,6 +179,10 @@ function GameFrame({
   useLayoutEffect(() => {
     function measure() {
       if (!safeAreaRef.current) return;
+      const { innerWidth, innerHeight } = window;
+      setMobilePortrait(
+        innerWidth < innerHeight && innerWidth < DESKTOP_LAYOUT_MIN_WIDTH,
+      );
       const style = window.getComputedStyle(safeAreaRef.current);
       const next = {
         top: Number.parseFloat(style.paddingTop) || 0,
@@ -172,54 +208,72 @@ function GameFrame({
     updateMotion();
     motion?.addEventListener("change", updateMotion);
     window.addEventListener("resize", measure);
+    window.addEventListener("orientationchange", measure);
     return () => {
       motion?.removeEventListener("change", updateMotion);
       window.removeEventListener("resize", measure);
+      window.removeEventListener("orientationchange", measure);
     };
   }, []);
 
   return (
-    <div className="minigame-stage" inert={confirming || undefined}>
+    <>
+      {!(status === "ready" && customExit) && exitButton}
       <div
-        ref={safeAreaRef}
-        className="minigame-safe-area"
-        aria-hidden="true"
-      />
-      {status !== "failed" && (
-        <iframe
-          key={generation}
-          ref={frameRef}
-          src={session.config.entryUrl}
-          title={copy.label}
-          sandbox="allow-scripts allow-same-origin allow-pointer-lock"
-          referrerPolicy="strict-origin-when-cross-origin"
-          allow="fullscreen"
-          inert={status !== "ready" || undefined}
+        ref={stageRef}
+        className="minigame-stage"
+        tabIndex={-1}
+        inert={confirming || undefined}
+      >
+        <div
+          ref={safeAreaRef}
+          className="minigame-safe-area"
+          aria-hidden="true"
         />
-      )}
-      {status === "loading" && (
-        <div className="minigame-status" role="status">
-          <StarRingEmblem className="minigame-ring" />
-          {copy.loading}
-        </div>
-      )}
-      {status === "failed" && (
-        <div className="minigame-status">
-          <p role="alert">{copy.loadFailed}</p>
-          <div className="minigame-actions">
-            <Button
-              variant="primary"
-              onClick={() => {
-                reload();
-                setGeneration((value) => value + 1);
-              }}
-            >
-              {copy.retryLoad}
-            </Button>
-            <Button onClick={onClose}>{copy.exit}</Button>
+        {status !== "failed" && (
+          <iframe
+            key={generation}
+            ref={frameRef}
+            src={session.config.entryUrl}
+            title={copy.label}
+            sandbox="allow-scripts allow-same-origin allow-pointer-lock"
+            referrerPolicy="strict-origin-when-cross-origin"
+            allow="fullscreen"
+            inert={status !== "ready" || undefined}
+          />
+        )}
+        {status === "loading" && (
+          <div className="minigame-status" role="status">
+            <StarRingEmblem className="minigame-ring" />
+            {copy.loading}
           </div>
-        </div>
-      )}
-    </div>
+        )}
+        {status === "failed" && (
+          <div className="minigame-status">
+            <p role="alert">{copy.loadFailed}</p>
+            <div className="minigame-actions">
+              <Button variant="primary" onClick={reload}>
+                {copy.retryLoad}
+              </Button>
+              <Button onClick={onClose}>{copy.exit}</Button>
+            </div>
+          </div>
+        )}
+        {showLandscapeHint && (
+          <div className="minigame-orientation-hint" role="status">
+            <DeviceRotateIcon size={20} aria-hidden="true" />
+            <span>{copy.landscapeHint}</span>
+            <Button
+              variant="icon"
+              className="minigame-orientation-hint__close"
+              aria-label={copy.dismissLandscapeHint}
+              onClick={() => setDismissedHintSession(session)}
+            >
+              <XIcon size={16} aria-hidden="true" />
+            </Button>
+          </div>
+        )}
+      </div>
+    </>
   );
 }

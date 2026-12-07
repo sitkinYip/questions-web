@@ -15,6 +15,10 @@ import type {
 import { uiCopy } from "@/config/ui-copy";
 import { createRequestId } from "@/shared/request-id";
 import {
+  createDefaultMinigameJsapiRegistry,
+  type JsapiExitOutcome,
+} from "./jsapi";
+import {
   computeRemainingCooldownMs,
   computeServerTimeOffsetMs,
   CONNECT_MESSAGE_TYPE,
@@ -23,6 +27,7 @@ import {
   parseBootMessage,
   parseGameMessage,
   type ContextUpdate,
+  type GameMessage,
   type HostMessage,
   type HostState,
 } from "./protocol";
@@ -55,30 +60,46 @@ export type MinigameSession = {
 );
 
 type Response = Extract<HostMessage, { type: "host:response" }>;
+type BridgeState = {
+  session: MinigameSession;
+  generation: number;
+  status: "loading" | "ready" | "failed";
+  customExit: boolean;
+};
+
+const jsapiRegistry = createDefaultMinigameJsapiRegistry();
+
+function initialBridgeState(
+  session: MinigameSession,
+  generation: number,
+): BridgeState {
+  return { session, generation, status: "loading", customExit: false };
+}
 
 export function useMinigameBridge({
   frameRef,
   session,
   context,
-  generation,
   onClose,
-  onRequestExit,
+  onRequestConfirmedExit,
   onSettled,
   onRequestError,
 }: {
   frameRef: RefObject<HTMLIFrameElement | null>;
   session: MinigameSession;
   context: ContextUpdate;
-  generation: number;
   onClose: () => void;
-  onRequestExit: () => void;
+  onRequestConfirmedExit: () => void;
   onSettled: (result: GameAnswerResult) => void;
   onRequestError: (error: GameApiError) => void;
 }) {
-  const [status, setStatus] = useState<"loading" | "ready" | "failed">(
-    "loading",
-  );
+  const [bridge, setBridge] = useState(() => initialBridgeState(session, 0));
+  const { generation, status, customExit } = bridge;
+  if (bridge.session !== session) {
+    setBridge(initialBridgeState(session, generation + 1));
+  }
   const portRef = useRef<MessagePort | null>(null);
+  const attemptSession = useRef(session);
   const token = useRef(session.attemptToken);
   const round = useRef<{ key: string; input: GameMinigameSubmitInput } | null>(
     null,
@@ -86,13 +107,19 @@ export function useMinigameBridge({
   const snapshot = useRef({ state: session.state, offset: session.timeOffset });
   const getContext = useEffectEvent(() => context);
   const close = useEffectEvent(onClose);
-  const requestExit = useEffectEvent(onRequestExit);
+  const showExitConfirmation = useEffectEvent(onRequestConfirmedExit);
   const settle = useEffectEvent(onSettled);
   const requestError = useEffectEvent(onRequestError);
 
   useLayoutEffect(() => {
     const frame = frameRef.current;
     if (!frame) return;
+    if (attemptSession.current !== session) {
+      attemptSession.current = session;
+      token.current = session.attemptToken;
+      round.current = null;
+      snapshot.current = { state: session.state, offset: session.timeOffset };
+    }
     const gameOrigin = new URL(session.config.entryUrl).origin;
     const sessionId = createRequestId();
     const controller = new AbortController();
@@ -101,6 +128,7 @@ export function useMinigameBridge({
     let failed = false;
     let pending = false;
     let closing = false;
+    let ready = false;
     let inGameCooldown = false;
     let latestResponse: Response | undefined;
     let cooldownTimer: number | undefined;
@@ -148,11 +176,18 @@ export function useMinigameBridge({
       }, 120);
     }
 
+    function requestConfirmedExit(): JsapiExitOutcome {
+      if (session.mode === "replay") {
+        // 给游戏留出接收回包的时间，再卸载 iframe。
+        closeSoon();
+        return "closed";
+      }
+      showExitConfirmation();
+      return "confirm_shown";
+    }
+
     async function submit(
-      message: Extract<
-        ReturnType<typeof parseGameMessage>,
-        { type: "game:submit" }
-      >,
+      message: Extract<GameMessage, { type: "game:submit" }>,
     ) {
       const { requestId, payload } = message;
       function reply(
@@ -288,7 +323,7 @@ export function useMinigameBridge({
       failed = true;
       controller.abort();
       releasePorts();
-      setStatus("failed");
+      setBridge({ session, generation, status: "failed", customExit: false });
     }
 
     function connect(trigger: "load" | "boot") {
@@ -311,26 +346,61 @@ export function useMinigameBridge({
           return;
         const message = parseGameMessage(event.data);
         if (!message) return;
+        if (message.type === "game:jsapi") {
+          // 前置调用只向发起的候选端口回包，不能完成握手。
+          void jsapiRegistry
+            .dispatch(message.requestId, message.payload, {
+              ready,
+              closing,
+              requestConfirmedExit,
+            })
+            .then((response) => {
+              if (
+                !controller.signal.aborted &&
+                (portRef.current ?? candidates.get(trigger)) === port1
+              ) {
+                port1.postMessage(response);
+              }
+            });
+          return;
+        }
         if (!portRef.current) {
           portRef.current = port1;
           for (const candidate of candidates.values())
             if (candidate !== port1) candidate.close();
           candidates.clear();
           window.clearTimeout(handshakeTimer);
-          setStatus("ready");
+          setBridge({
+            session,
+            generation,
+            status: "ready",
+            customExit: false,
+          });
           send({ type: "host:contextUpdate", payload: getContext() });
           scheduleCooldown();
         }
-        if (message.type === "game:ready")
-          inGameCooldown = message.payload.capabilities.inGameCooldown;
+        if (message.type === "game:ready" && !ready && !closing) {
+          ready = true;
+          const capabilities = message.payload.capabilities;
+          inGameCooldown = capabilities.inGameCooldown;
+          setBridge({
+            session,
+            generation,
+            status: "ready",
+            customExit: capabilities.customExit,
+          });
+        }
         if (message.type === "game:submit") void submit(message);
-        if (message.type === "game:exit" && !closing) close();
+        if (message.type === "game:exit" && !closing) {
+          closing = true;
+          close();
+        }
         if (
           message.type === "game:event" &&
           message.payload.name === EXIT_REQUEST_EVENT &&
           !closing
         )
-          requestExit();
+          requestConfirmedExit();
       };
       port1.start();
       frame.contentWindow.postMessage(
@@ -356,6 +426,7 @@ export function useMinigameBridge({
             minScore: session.config.minScore ?? undefined,
           },
           state: currentState(),
+          jsapi: jsapiRegistry.manifest(),
         },
       } satisfies HostMessage);
     }
@@ -400,5 +471,10 @@ export function useMinigameBridge({
     } satisfies HostMessage);
   }, [context]);
 
-  return { status, reload: () => setStatus("loading") };
+  return {
+    status,
+    customExit,
+    generation,
+    reload: () => setBridge(initialBridgeState(session, generation + 1)),
+  };
 }

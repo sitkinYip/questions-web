@@ -86,7 +86,7 @@ const common = {
 export const uiCopy = {
   minigame: {
     startChallenge: "开始挑战",
-    starting: "正在开启挑战…",
+    starting: "正在启动…",
     replay: "再次体验",
     completed: "已通关",
     score: (score: number) => `${score} 分`,
@@ -96,10 +96,12 @@ export const uiCopy = {
     loading: "正在载入小游戏…",
     loadFailed: "小游戏未能连接，请重试载入。",
     unavailable: "小游戏暂不可用。",
+    landscapeHint: "建议横屏游玩以获得更佳体验",
+    dismissLandscapeHint: "关闭横屏提示",
     retryLoad: "重试载入",
     retrySubmit: "重试结算",
     exit: "退出",
-    confirmExit: "确定退出本次挑战？",
+    confirmExit: "确认退出本次挑战？",
     exitDetail: "当前进度不会保存。",
     continue: "继续挑战",
     submitting: "正在结算，请稍候。",

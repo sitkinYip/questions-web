@@ -111,7 +111,27 @@ describe("小游戏协议 v1", () => {
       type: "game:ready",
       payload: { capabilities: { inGameRetry: true, inGameCooldown: false } },
     };
-    expect(parseGameMessage(ready)).toEqual(ready);
+    expect(parseGameMessage(ready)).toEqual({
+      type: "game:ready",
+      payload: {
+        capabilities: {
+          inGameRetry: true,
+          inGameCooldown: false,
+          customExit: false,
+        },
+      },
+    });
+    for (const customExit of [true, false, "true", null, 1]) {
+      const message = {
+        ...ready,
+        payload: {
+          capabilities: { ...ready.payload.capabilities, customExit },
+        },
+      };
+      expect(parseGameMessage(message)).toEqual(
+        typeof customExit === "boolean" ? message : null,
+      );
+    }
     expect(
       parseGameMessage({ ...ready, payload: { capabilities: {} } }),
     ).toBeNull();
@@ -146,6 +166,39 @@ describe("小游戏协议 v1", () => {
         payload: { name: "round_started" },
       }),
     ).not.toBeNull();
+  });
+
+  it("解析 JSAPI 信封并校验请求标识、方法名与纯对象参数", () => {
+    const request = {
+      type: "game:jsapi",
+      requestId: "r".repeat(100),
+      payload: { method: `ui.${"a".repeat(77)}`, params: {} },
+    };
+    expect(parseGameMessage(request)).toEqual(request);
+    expect(
+      parseGameMessage({ ...request, payload: { method: "ui.requestExit" } }),
+    ).toMatchObject({
+      type: "game:jsapi",
+      payload: { method: "ui.requestExit" },
+    });
+    for (const requestId of [undefined, "", " ", "r".repeat(101)]) {
+      expect(parseGameMessage({ ...request, requestId })).toBeNull();
+    }
+    for (const method of [
+      "exit",
+      "ui.RequestExit",
+      `${request.payload.method}a`,
+    ]) {
+      expect(parseGameMessage({ ...request, payload: { method } })).toBeNull();
+    }
+    for (const params of [[], null, false, "{}", new Date()]) {
+      expect(
+        parseGameMessage({
+          ...request,
+          payload: { ...request.payload, params },
+        }),
+      ).toBeNull();
+    }
   });
 
   it("使用服务器校时并清零到期或无效的冷却", () => {

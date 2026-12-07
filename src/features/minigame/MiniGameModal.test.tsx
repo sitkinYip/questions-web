@@ -10,6 +10,7 @@ import {
   makePlayer,
 } from "@/test/game-fixtures";
 import { MiniGameModal } from "./MiniGameModal";
+import { JSAPI_METHODS } from "./jsapi/types";
 import type { HostMessage } from "./protocol";
 import type { MinigameSession } from "./useMinigameBridge";
 
@@ -53,6 +54,12 @@ function makeSession(mode: "play" | "replay" = "play"): MinigameSession {
   return mode === "replay"
     ? { ...shared, mode, attemptToken: null }
     : { ...shared, mode, attemptToken: "ticket-1" };
+}
+
+function setViewport(width: number, height: number, event = "resize") {
+  vi.stubGlobal("innerWidth", width);
+  vi.stubGlobal("innerHeight", height);
+  fireEvent(window, new Event(event));
 }
 
 function result(
@@ -143,13 +150,35 @@ function setup(session = makeSession()) {
   };
 }
 
-function ready(port: TestPort, inGameCooldown: boolean) {
+function ready(port: TestPort, inGameCooldown: boolean, customExit?: boolean) {
   act(() =>
     port.receive({
       type: "game:ready",
-      payload: { capabilities: { inGameCooldown, inGameRetry: true } },
+      payload: {
+        capabilities: {
+          inGameCooldown,
+          inGameRetry: true,
+          ...(customExit === undefined ? {} : { customExit }),
+        },
+      },
     }),
   );
+}
+
+async function callJsapi(
+  port: TestPort,
+  requestId: string,
+  params?: Record<string, unknown>,
+  method: string = JSAPI_METHODS.UI_REQUEST_EXIT,
+) {
+  await act(async () =>
+    port.receive({
+      type: "game:jsapi",
+      requestId,
+      payload: { method, params },
+    }),
+  );
+  return port.sent.at(-1);
 }
 async function submit(
   port: TestPort,
@@ -172,6 +201,59 @@ describe("小游戏全屏宿主", () => {
     vi.unstubAllGlobals();
     vi.useRealTimers();
   });
+
+  it("在移动竖屏显示横屏提示，旋转后隐藏，返回竖屏时恢复", () => {
+    vi.stubGlobal("matchMedia", undefined);
+    setViewport(390, 844);
+    const session = makeSession();
+    session.config.orientation = "landscape";
+    const { frame, boot } = setup(session);
+    boot();
+    ready(ports[0], true);
+    expect(screen.getByRole("status")).toHaveTextContent(copy.landscapeHint);
+    expect(frame).not.toHaveAttribute("inert");
+    expect(screen.getByRole("button", { name: copy.exit })).toBeEnabled();
+
+    setViewport(844, 390, "orientationchange");
+    expect(screen.queryByText(copy.landscapeHint)).toBeNull();
+    setViewport(390, 844);
+    expect(screen.getByRole("status")).toHaveTextContent(copy.landscapeHint);
+  });
+
+  it("关闭横屏提示只影响当前小游戏会话", () => {
+    setViewport(390, 844);
+    const session = makeSession();
+    session.config.orientation = "landscape";
+    const { onClose, rerender } = setup(session);
+    fireEvent.click(
+      screen.getByRole("button", { name: copy.dismissLandscapeHint }),
+    );
+    expect(screen.queryByText(copy.landscapeHint)).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+    setViewport(844, 390);
+    setViewport(390, 844);
+    rerender(session, true, "light");
+    expect(screen.queryByText(copy.landscapeHint)).toBeNull();
+
+    rerender({ ...session });
+    expect(screen.getByText(copy.landscapeHint)).toBeVisible();
+  });
+
+  it.each([
+    { width: 1100, height: 1300, orientation: "landscape" },
+    { width: 390, height: 390, orientation: "landscape" },
+    { width: 390, height: 844, orientation: "any" },
+    { width: 390, height: 844, orientation: "portrait" },
+  ] as const)(
+    "视口或游戏方向不需要横屏提示 %o",
+    ({ width, height, orientation }) => {
+      setViewport(width, height);
+      const session = makeSession();
+      session.config.orientation = orientation;
+      setup(session);
+      expect(screen.queryByText(copy.landscapeHint)).toBeNull();
+    },
+  );
 
   it("校验 boot 来源、选定首个有效端口并更新游戏上下文", () => {
     const motion = Object.assign(new EventTarget(), { matches: false });
@@ -207,6 +289,7 @@ describe("小游戏全屏宿主", () => {
         config: { stars: 3 },
         rules: { judgeMode: "score", minScore: 80, hasPenalty: true },
         state: { cooldownUntil: null },
+        jsapi: { version: 1, methods: ["ui.requestExit"] },
       },
     });
     expect(ports[0].sent[0]).not.toHaveProperty("payload.attemptToken");
@@ -220,6 +303,7 @@ describe("小游戏全屏宿主", () => {
       type: "host:contextUpdate",
       payload: { theme: "light", muted: true },
     });
+    expect(ports[1].sent.at(-1)).not.toHaveProperty("payload.jsapi");
     act(() => {
       motion.matches = true;
       motion.dispatchEvent(new Event("change"));
@@ -230,19 +314,155 @@ describe("小游戏全屏宿主", () => {
     });
   });
 
-  it("游戏转发 Escape 时开启宿主确认", () => {
+  it("旧游戏保留宿主退出按钮，重复转发 Escape 保持确认层打开", () => {
     const { boot, onClose } = setup();
     boot();
     ready(ports[0], true);
-    act(() =>
-      ports[0].receive({
-        type: "game:event",
-        payload: { name: "exit_requested" },
-      }),
-    );
+    const hostExit = screen.getByRole("button", { name: copy.exit });
+    expect(hostExit).toBeVisible();
+    for (let attempt = 0; attempt < 2; attempt++) {
+      act(() =>
+        ports[0].receive({
+          type: "game:event",
+          payload: { name: "exit_requested" },
+        }),
+      );
+      expect(
+        screen.getByRole("region", { name: copy.confirmExit }),
+      ).toBeVisible();
+    }
+    fireEvent.keyDown(document, { key: "Escape" });
+    expect(screen.queryByRole("region", { name: copy.confirmExit })).toBeNull();
+    expect(hostExit).toHaveFocus();
+    fireEvent.click(hostExit);
     expect(
       screen.getByRole("region", { name: copy.confirmExit }),
     ).toBeVisible();
+    fireEvent.click(hostExit);
+    expect(screen.queryByRole("region", { name: copy.confirmExit })).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
+  it("应游戏声明接管退出，导航失败、重载和会话切换时立即恢复宿主按钮", () => {
+    const session = makeSession();
+    const { frame, rerender } = setup(session);
+    const hostExit = () => document.querySelector(".minigame-exit");
+    expect(hostExit()).toBeVisible();
+    fireEvent.load(frame);
+    ready(ports[0], true, true);
+    expect(hostExit()).toBeNull();
+
+    fireEvent.load(frame);
+    expect(screen.getByRole("alert")).toHaveTextContent(copy.loadFailed);
+    expect(hostExit()).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: copy.retryLoad }));
+    expect(screen.getByText(copy.loading)).toBeVisible();
+    expect(hostExit()).toBeVisible();
+    const reloadedFrame = screen.getByTitle(copy.label);
+    fireEvent.load(reloadedFrame);
+    ready(ports[1], true, true);
+    expect(hostExit()).toBeNull();
+
+    rerender({ ...session });
+    const nextFrame = screen.getByTitle(copy.label);
+    expect(nextFrame).not.toBe(reloadedFrame);
+    expect(ports[1].close).toHaveBeenCalledOnce();
+    ready(ports[1], true, true);
+    expect(hostExit()).toBeVisible();
+    fireEvent.load(nextFrame);
+    ready(ports[2], true, false);
+    expect(hostExit()).toBeVisible();
+
+    rerender({
+      ...session,
+      config: { ...session.config, entryUrl: "https://example.test/game" },
+    });
+    expect(screen.getByRole("alert")).toHaveTextContent(copy.unavailable);
+    expect(hostExit()).toBeVisible();
+  });
+
+  it("正式挑战的 JSAPI 退出必须确认，继续挑战后焦点回到舞台", async () => {
+    const { frame, boot, onClose } = setup();
+    boot();
+    ready(ports[0], true, true);
+    expect(screen.queryByRole("button", { name: copy.exit })).toBeNull();
+    const outcome = {
+      type: "host:jsapiResponse",
+      ok: true,
+      data: { outcome: "confirm_shown" },
+    };
+    expect(await callJsapi(ports[0], "退出一")).toEqual({
+      ...outcome,
+      requestId: "退出一",
+    });
+    const confirm = screen.getByRole("region", { name: copy.confirmExit });
+    const continueButton = within(confirm).getByRole("button", {
+      name: copy.continue,
+    });
+    expect(continueButton).toHaveFocus();
+    expect(await callJsapi(ports[0], "退出二", {})).toEqual({
+      ...outcome,
+      requestId: "退出二",
+    });
+    expect(confirm).toBeVisible();
+    expect(onClose).not.toHaveBeenCalled();
+    fireEvent.click(continueButton);
+    expect(confirm).not.toBeInTheDocument();
+    expect(frame.parentElement).toHaveFocus();
+    expect(frame.parentElement).not.toHaveAttribute("inert");
+  });
+
+  it("复玩 JSAPI 回传已关闭，关闭期间拒绝再次调用", async () => {
+    const { boot, onClose } = setup(makeSession("replay"));
+    boot();
+    ready(ports[0], true, true);
+    expect(await callJsapi(ports[0], "复玩退出")).toEqual({
+      type: "host:jsapiResponse",
+      requestId: "复玩退出",
+      ok: true,
+      data: { outcome: "closed" },
+    });
+    expect(screen.queryByRole("region", { name: copy.confirmExit })).toBeNull();
+    expect(await callJsapi(ports[0], "再次退出")).toMatchObject({
+      type: "host:jsapiResponse",
+      requestId: "再次退出",
+      ok: false,
+      error: { code: "DISALLOWED" },
+    });
+    act(() => vi.advanceTimersByTime(120));
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("前置 JSAPI 调用不抢占握手，未知方法和跳过确认参数不会关闭宿主", async () => {
+    const { frame, boot, onClose } = setup();
+    boot();
+    expect(await callJsapi(ports[0], "前置调用")).toMatchObject({
+      type: "host:jsapiResponse",
+      requestId: "前置调用",
+      ok: false,
+      error: { code: "NOT_READY" },
+    });
+    expect(screen.getByText(copy.loading)).toBeVisible();
+    fireEvent.load(frame);
+    ready(ports[1], true, true);
+    expect(ports[0].close).toHaveBeenCalledOnce();
+    expect(
+      await callJsapi(ports[1], "未知方法", undefined, "ui.unknown"),
+    ).toMatchObject({
+      type: "host:jsapiResponse",
+      requestId: "未知方法",
+      ok: false,
+      error: { code: "METHOD_NOT_FOUND" },
+    });
+    expect(
+      await callJsapi(ports[1], "跳过确认", { skipConfirm: true }),
+    ).toMatchObject({
+      type: "host:jsapiResponse",
+      requestId: "跳过确认",
+      ok: false,
+      error: { code: "INVALID_PARAMS" },
+    });
+    expect(screen.queryByRole("region", { name: copy.confirmExit })).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
   });
 
