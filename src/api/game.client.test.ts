@@ -284,6 +284,37 @@ describe("authenticated game transport", () => {
       fetcher.mock.calls[1][1].body,
     );
   });
+  it("对编码后的首页信地址提交回执，重试沿用相同请求标识", async () => {
+    authState.set({ token: "token", playerId: "alice" });
+    const result = {
+      id: "receipt",
+      letterId: "星海/来信",
+      viewCount: 1,
+      lastViewedAt: "2026-12-09T12:00:00Z",
+      lastAction: "cta",
+      lastRequestId: "receipt-key",
+    };
+    const fetcher = vi
+      .fn()
+      .mockResolvedValueOnce(json({}, 503))
+      .mockResolvedValueOnce(json(result));
+    vi.stubGlobal("fetch", fetcher);
+    const body = { action: "cta", requestId: result.lastRequestId } as const;
+    await expect(gameApi.ackHomeLetter(result.letterId, body)).resolves.toEqual(
+      result,
+    );
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    for (const [url, request] of fetcher.mock.calls) {
+      expect(url).toMatch(
+        new RegExp(`/home-letters/${encodeURIComponent(result.letterId)}/ack$`),
+      );
+      expect(request).toMatchObject({
+        method: "POST",
+        body: JSON.stringify(body),
+        headers: { Authorization: "token" },
+      });
+    }
+  });
   it("sends nickname-only profile edits as JSON", async () => {
     authState.set({ token: "token", playerId: "alice" });
     const fetcher = vi

@@ -17,6 +17,7 @@ import {
   gamePlayerSchema,
   gameReadAllSchema,
   gameRewardSchema,
+  homeLetterAckResultSchema,
   mailboxArchiveSchema,
   sessionClueArchiveDetailSchema,
   listOf,
@@ -24,6 +25,7 @@ import {
 import type {
   GameMinigameSubmitInput,
   GameNotificationReadAllInput,
+  HomeLetterAckResult,
   MailboxArchiveCategory,
 } from "@/api/game.contracts";
 
@@ -271,6 +273,15 @@ export const gameApi = {
     gameRequest("/me", { signal, schema: gamePlayerSchema }),
   home: (signal?: AbortSignal) =>
     gameRequest("/home", { signal, schema: gameHomeSchema }),
+  ackHomeLetter: (
+    id: string,
+    body: { action: HomeLetterAckResult["lastAction"]; requestId: string },
+  ) =>
+    gameRequest(`/home-letters/${encodeURIComponent(id)}/ack`, {
+      method: "POST",
+      body,
+      schema: homeLetterAckResultSchema,
+    }),
   assignments: (signal?: AbortSignal) =>
     gameRequest("/assignments", {
       signal,

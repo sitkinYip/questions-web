@@ -1,3 +1,5 @@
+import type { LetterVariant } from "@/domain/letter/types";
+
 export interface AnalyticsProgress {
   activeStep: number;
   completed: number;
@@ -81,7 +83,7 @@ export type AnalyticsEvent =
       from: string;
       title?: string;
       state: "opened" | "closed" | "completed";
-      variant: "modern" | "classical" | "magic";
+      variant: LetterVariant;
     }
   | {
       name: "destination_opened";

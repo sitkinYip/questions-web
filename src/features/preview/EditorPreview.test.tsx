@@ -130,6 +130,7 @@ function narrativeMessage(kind: "letter" | "bless", variant = "modern") {
           kind === "letter"
             ? {
                 variant,
+                coverImageUrl: "https://assets.example/cover.jpg",
                 hintText: "开启剧情",
                 typingSpeedMs: 20,
                 mainAudioUrl: "https://assets.example/music.mp3",
@@ -164,7 +165,7 @@ function mockNarrativeRuntime() {
   );
   return pause;
 }
-it.each(["modern", "classical", "magic"])(
+it.each(["modern", "classical", "magic", "aurora", "editorial", "celestial"])(
   "resets the %s letter and stops audio/typing on every new revision",
   async (variant) => {
     const pause = mockNarrativeRuntime();
@@ -172,6 +173,12 @@ it.each(["modern", "classical", "magic"])(
     const first = narrativeMessage("letter", variant);
     send(first);
     expect(document.querySelector(".letter-page")).toHaveClass("is-sealed");
+    if (variant === "editorial") {
+      expect(document.querySelector(".letter-cover-image")).toHaveAttribute(
+        "src",
+        "https://assets.example/cover.jpg",
+      );
+    }
     await act(async () =>
       screen.getByRole("button", { name: /开启剧情/ }).click(),
     );

@@ -1,6 +1,4 @@
-:root,
-:root[data-theme="dark"] {
-  color-scheme: dark;
+:root {
   font-family: var(--font-ui);
   color: var(--color-text);
   background: var(--color-browser-chrome);
@@ -58,6 +56,17 @@
   --font-display:
     "HarmonyOS Sans SC", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
     system-ui, -apple-system, sans-serif;
+
+  /* 首页信视频控件在深浅模式下均覆盖视频画面。 */
+  --color-home-letter-media: #101624;
+  --color-home-letter-media-glass: rgba(10, 14, 22, 0.78);
+  --color-home-letter-media-ink: #f6f1e8;
+  --color-home-letter-media-edge: rgba(255, 255, 255, 0.28);
+}
+
+:root,
+[data-home-letter-theme="dark"] {
+  color-scheme: dark;
 
   /* L0 深空底色（取自品牌 Logo） */
   --color-browser-chrome: #070a12;
@@ -170,9 +179,23 @@
   --color-star-core: #f4f8ff;
   --color-star-mid: #b5d2ff;
   --color-star-edge: #79a7ff;
+
+  /* 首页邀请函使用独立的信纸、封边和印色。 */
+  --color-home-letter-invite-paper: #11141d;
+  --color-home-letter-invite-raised: #181b24;
+  --color-home-letter-invite-title: #f4efe4;
+  --color-home-letter-invite-ink: #e6ded0;
+  --color-home-letter-invite-muted: #b9ab90;
+  --color-home-letter-invite-gold: #e3c27a;
+  --color-home-letter-invite-cta-top: #eed59a;
+  --color-home-letter-invite-cta-base: #d4ad5e;
+  --color-home-letter-invite-cta-ink: #21190a;
+  --color-home-letter-cta-top: var(--color-accent-strong);
+  --color-home-letter-cta-base: var(--color-accent);
 }
 
-:root[data-theme="light"] {
+:root[data-theme="light"],
+[data-home-letter-theme="light"] {
   color-scheme: light;
 
   /* L0 雾白底色 */
@@ -286,6 +309,18 @@
   --color-star-core: #ffffff;
   --color-star-mid: #9fc4ff;
   --color-star-edge: #2f6bdb;
+
+  --color-home-letter-invite-paper: #f9f7f2;
+  --color-home-letter-invite-raised: #fffefa;
+  --color-home-letter-invite-title: #171a24;
+  --color-home-letter-invite-ink: #282e3e;
+  --color-home-letter-invite-muted: #73654c;
+  --color-home-letter-invite-gold: #94631a;
+  --color-home-letter-invite-cta-top: #222633;
+  --color-home-letter-invite-cta-base: #12151e;
+  --color-home-letter-invite-cta-ink: #fffaf0;
+  --color-home-letter-cta-top: var(--color-accent);
+  --color-home-letter-cta-base: var(--color-accent-strong);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -304,4 +339,41 @@
   --motion-panel-time: 210ms;
   --motion-enter-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --motion-exit-ease: cubic-bezier(0.4, 0, 0.8, 0.4);
+}
+
+/* 信笺沉浸主题 */
+.letter-page.letter-aurora {
+  --letter-canvas: #070a12;
+  --letter-paper-surface: #0e1629;
+  --letter-paper-raised: #131f38;
+  --letter-title-ink: #eef3ff;
+  --letter-ink: #dce6fa;
+  --letter-muted: #8a94ad;
+  --letter-paper-edge: #35435b;
+  --letter-accent: #8db4ff;
+  --letter-accent-strong: #b5d0ff;
+}
+
+.letter-page.letter-editorial {
+  --letter-canvas: #f3f6fb;
+  --letter-paper-surface: #ffffff;
+  --letter-paper-raised: #edf2f9;
+  --letter-title-ink: #111827;
+  --letter-ink: #1f2937;
+  --letter-muted: #5a6478;
+  --letter-paper-edge: #dce3ee;
+  --letter-accent: #2f6bdb;
+  --letter-accent-strong: var(--letter-accent);
+}
+
+.letter-page.letter-celestial {
+  --letter-canvas: #080a0f;
+  --letter-paper-surface: #12151c;
+  --letter-paper-raised: #1b1e26;
+  --letter-title-ink: #f4efe4;
+  --letter-ink: #eae3d4;
+  --letter-muted: #9c907a;
+  --letter-paper-edge: #514838;
+  --letter-accent: #d9ba76;
+  --letter-accent-strong: #e3c27a;
 }

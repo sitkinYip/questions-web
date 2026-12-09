@@ -79,7 +79,8 @@ export default defineConfig(({ mode }) => {
               },
               {
                 name: "vendor",
-                test: /node_modules\/(?!.*(?:react-easy-crop|normalize-wheel))/,
+                // 保留头像裁剪和首页信播放器的异步分包。
+                test: /node_modules\/(?!.*(?:react-easy-crop|normalize-wheel|lottie-web))/,
                 priority: 10,
               },
             ],

@@ -2,6 +2,31 @@
  * 修改文案后运行 pnpm check。完整范围和维护说明见 docs/ui-copy.md。
  */
 
+import type { LetterVariant } from "@/domain/letter/types.ts";
+
+const letterVariantCopy: Partial<
+  Record<
+    LetterVariant,
+    { label: string; openHint: string; voicePlaying: string }
+  >
+> = {
+  aurora: {
+    label: "星穹琉璃",
+    openHint: "轻触启封星笺",
+    voicePlaying: "配音伴读中",
+  },
+  editorial: {
+    label: "晨雾画报",
+    openHint: "展阅此笺",
+    voicePlaying: "配音伴读中",
+  },
+  celestial: {
+    label: "星轨鎏金",
+    openHint: "启封典藏礼帖",
+    voicePlaying: "伴读聆听中",
+  },
+};
+
 const common = {
   multiClue: "多题本场线索",
   unexpectedEyebrow: "Unexpected failure",
@@ -876,8 +901,11 @@ export const uiCopy = {
   },
   // src/features/letter/LetterExperience.tsx
   letterExperience: {
-    label: (variant: string | number | null | undefined) => `${variant} letter`,
+    variants: letterVariantCopy,
+    label: (variant: LetterVariant) =>
+      letterVariantCopy[variant]?.label ?? `${variant} letter`,
     back: "← 返回冒险",
+    coverBack: common.back,
     untitled: "一封未署名的来信",
     contentLabel: "信件内容",
     pause: common.pause,

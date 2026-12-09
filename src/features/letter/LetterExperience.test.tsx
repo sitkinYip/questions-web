@@ -22,6 +22,12 @@ function makeLetter(variant: LetterVariant): Letter {
   };
 }
 
+const newDesigns = [
+  ["aurora", "轻触启封星笺", "配音伴读中"],
+  ["editorial", "展阅此笺", "配音伴读中"],
+  ["celestial", "启封典藏礼帖", "伴读聆听中"],
+] as const;
+
 describe("LetterExperience", () => {
   afterEach(() => {
     vi.useRealTimers();
@@ -39,6 +45,10 @@ describe("LetterExperience", () => {
       );
 
       expect(container.querySelector(`.letter-${variant}`)).toBeInTheDocument();
+      expect(
+        container.querySelector(".letter-envelope-flap"),
+      ).toBeInTheDocument();
+      expect(container.querySelector(".letter-cover")).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: /点击开启/ }));
       expect(
         screen.getByRole("region", { name: `${variant} 来信` }),
@@ -55,9 +65,212 @@ describe("LetterExperience", () => {
       expect(
         container.querySelector(".letter-paper .letter-controls"),
       ).not.toBeInTheDocument();
+      expect(
+        container.querySelector(".letter-paper header .eyebrow"),
+      ).toHaveTextContent(`${variant} letter`);
+      expect(
+        container.querySelector(".letter-voice-status"),
+      ).not.toBeInTheDocument();
       fireEvent.click(screen.getByRole("button", { name: "显示全文" }));
       expect(screen.getByText("第一段内容")).toBeInTheDocument();
       expect(screen.getByText("第二段内容")).toBeInTheDocument();
+    },
+  );
+
+  it.each(newDesigns)(
+    "opens the %s cover into a horizontal reader and keeps the show-all action",
+    (variant, hint) => {
+      const letter = {
+        ...makeLetter(variant),
+        title: "一封星海来信",
+        hintText: "",
+      };
+      const { container } = render(
+        <LetterExperience
+          letter={letter}
+          returnTo="/notifications?tab=stars"
+        />,
+      );
+
+      expect(
+        container.querySelector(".letter-envelope"),
+      ).not.toBeInTheDocument();
+      expect(screen.getByRole("link", { name: "返回" })).toHaveAttribute(
+        "href",
+        "/notifications?tab=stars",
+      );
+      fireEvent.click(screen.getByRole("button", { name: new RegExp(hint) }));
+      expect(
+        screen.getByRole("heading", { name: "一封星海来信" }),
+      ).toBeInTheDocument();
+      expect(
+        container.querySelector(".letter-page .eyebrow"),
+      ).not.toBeInTheDocument();
+      expect(container.querySelector(".letter-paper-current")).toHaveAttribute(
+        "data-swipe-axis",
+        "vertical",
+      );
+      expect(
+        container.querySelector(".letter-pagination-measure"),
+      ).toHaveAttribute("data-flow", "horizontal");
+      expect(screen.getByLabelText("第 1 页，共 1 页")).toHaveTextContent(
+        variant === "editorial" ? "01 / 01" : "1 / 1",
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: "显示全文" }));
+      expect(screen.getByText("第一段内容")).toBeInTheDocument();
+      expect(screen.getByText("第二段内容")).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "显示全文" }),
+      ).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "收起信件" }));
+      expect(
+        screen.getByRole("button", { name: new RegExp(hint) }),
+      ).toBeInTheDocument();
+    },
+  );
+
+  it.each([
+    {
+      coverImageUrl: "/cover.jpg",
+      backgroundImages: ["/paper.jpg"],
+      pageBackgroundUrl: "/page.jpg",
+      expected: "/cover.jpg",
+    },
+    {
+      backgroundImages: ["/paper.jpg"],
+      pageBackgroundUrl: "/page.jpg",
+      expected: "/paper.jpg",
+    },
+    {
+      backgroundImages: [],
+      pageBackgroundUrl: "/page.jpg",
+      expected: "/page.jpg",
+    },
+    { backgroundImages: [], expected: undefined },
+  ])("chooses the editorial cover $expected", ({ expected, ...media }) => {
+    const letter = { ...makeLetter("editorial"), ...media };
+    const { container } = render(
+      <LetterExperience letter={letter} returnTo={null} />,
+    );
+    const coverImage = container.querySelector(".letter-cover-image");
+
+    if (expected) {
+      expect(coverImage).toHaveAttribute("src", expected);
+    } else {
+      expect(coverImage).not.toBeInTheDocument();
+      expect(
+        container.querySelector(".letter-editorial-frame"),
+      ).toHaveAttribute("data-has-image", "false");
+    }
+    expect(
+      container.querySelector(".letter-editorial-stamp"),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /点击开启/ }));
+    const paperImage = container.querySelector(
+      ".letter-paper-current .letter-paper-image",
+    );
+    const paperImageUrl =
+      letter.backgroundImages[0] || letter.pageBackgroundUrl;
+    if (paperImageUrl) {
+      expect(paperImage).toHaveAttribute("src", paperImageUrl);
+    } else {
+      expect(paperImage).not.toBeInTheDocument();
+    }
+  });
+
+  it("falls back through the editorial images when a load fails", () => {
+    const letter = {
+      ...makeLetter("editorial"),
+      coverImageUrl: "/cover.jpg",
+      pageBackgroundUrl: "/page.jpg",
+    };
+    const { container } = render(
+      <LetterExperience letter={letter} returnTo={null} />,
+    );
+    const cover = () => container.querySelector(".letter-cover-image");
+    for (const src of ["/cover.jpg", "/paper.jpg", "/page.jpg"]) {
+      const current = cover();
+      expect(current).toHaveAttribute("src", src);
+      fireEvent.error(current!);
+    }
+    expect(cover()).not.toBeInTheDocument();
+    expect(
+      container.querySelector(".letter-editorial-stamp"),
+    ).toBeInTheDocument();
+  });
+
+  it.each(newDesigns)(
+    "shows %s voice status only during narration and restores BGM volume",
+    async (variant, _hint, voiceStatus) => {
+      vi.useFakeTimers();
+      const bgm = {
+        paused: false,
+        volume: 1,
+        play: vi.fn(() => Promise.resolve()),
+        pause: vi.fn(),
+      };
+      const voice = {
+        onended: null as (() => void) | null,
+        play: vi.fn(() => Promise.resolve()),
+        pause: vi.fn(),
+      };
+      vi.stubGlobal(
+        "Audio",
+        vi.fn(function (url: string) {
+          return url === "/bgm.mp3" ? bgm : voice;
+        }),
+      );
+      const letter = {
+        ...makeLetter(variant),
+        mainAudioUrl: "/bgm.mp3",
+        paragraphs: [
+          {
+            content: "一段配音正文",
+            align: "left" as const,
+            delayMs: 300,
+            audioUrl: "/voice.mp3",
+          },
+        ],
+      };
+      const { container } = render(
+        <LetterExperience letter={letter} returnTo={null} />,
+      );
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: /点击开启/ }));
+      });
+      const controls = container.querySelector(".letter-controls");
+      const audio = screen.getByRole("button", { name: "暂停背景音乐" });
+      expect(audio).toHaveClass("letter-audio");
+      expect(controls).toContainElement(audio);
+      expect(controls).toContainElement(
+        screen.getByRole("button", { name: "收起信件" }),
+      );
+      expect(screen.queryByText(voiceStatus)).not.toBeInTheDocument();
+      expect(bgm.volume).toBe(0.5);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(300);
+      });
+      expect(voice.play).toHaveBeenCalledOnce();
+      expect(screen.getByRole("status")).toHaveTextContent(voiceStatus);
+      expect(container.querySelector(".letter-paper-current")).toContainElement(
+        screen.getByRole("status"),
+      );
+      expect(bgm.volume).toBe(0.18);
+
+      fireEvent.click(screen.getByRole("button", { name: "显示全文" }));
+      expect(screen.getByText("一段配音正文")).toBeInTheDocument();
+      expect(
+        screen.queryByRole("button", { name: "显示全文" }),
+      ).not.toBeInTheDocument();
+      expect(screen.getByRole("status")).toHaveTextContent(voiceStatus);
+      act(() => voice.onended?.());
+      expect(screen.queryByText(voiceStatus)).not.toBeInTheDocument();
+      expect(bgm.volume).toBe(0.5);
+      fireEvent.click(audio);
+      expect(bgm.pause).toHaveBeenCalledOnce();
+      expect(screen.getByRole("button", { name: "播放背景音乐" })).toBe(audio);
     },
   );
 
@@ -116,7 +329,10 @@ describe("LetterExperience", () => {
         return;
       }
 
-      fireEvent.click(screen.getByRole("button", { name: "暂停背景音乐" }));
+      const audio = screen.getByRole("button", { name: "暂停背景音乐" });
+      expect(audio).toHaveClass("letter-audio");
+      expect(audio.closest(".letter-controls")).toBeNull();
+      fireEvent.click(audio);
       bgm.play.mockImplementationOnce(() =>
         Promise.reject(new DOMException("blocked", "NotAllowedError")),
       );
@@ -135,73 +351,88 @@ describe("LetterExperience", () => {
     },
   );
 
-  it("locks manual page turns while typing and unlocks them after showing all", async () => {
-    vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
-      width: 300,
-      height: 120,
-      top: 0,
-      right: 300,
-      bottom: 120,
-      left: 0,
-      x: 0,
-      y: 0,
-      toJSON: () => ({}),
-    });
-    vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(300);
-    vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(120);
-    vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(300);
-    vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(
-      function (this: HTMLElement) {
-        return this.classList.contains("letter-pagination-measure") &&
-          (this.textContent?.length ?? 0) > 6
-          ? 240
-          : 100;
-      },
-    );
-    const letter = makeLetter("modern");
-    letter.paragraphs = [
-      { content: "一二三四五六七八九十十一十二", align: "left", delayMs: 0 },
-    ];
-    letter.typingSpeedMs = 10_000;
-    const { container } = render(
-      <MemoryRouter>
-        <LetterExperience letter={letter} returnTo={null} />
-      </MemoryRouter>,
-    );
+  it.each(["modern", "aurora", "editorial", "celestial"] as const)(
+    "locks %s page turns while typing, then unlocks swipe and keyboard turns",
+    async (variant) => {
+      vi.useFakeTimers();
+      vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({
+        width: 300,
+        height: 120,
+        top: 0,
+        right: 300,
+        bottom: 120,
+        left: 0,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      });
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockReturnValue(
+        300,
+      );
+      vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(
+        120,
+      );
+      vi.spyOn(HTMLElement.prototype, "scrollWidth", "get").mockReturnValue(
+        300,
+      );
+      vi.spyOn(HTMLElement.prototype, "scrollHeight", "get").mockImplementation(
+        function (this: HTMLElement) {
+          return this.classList.contains("letter-pagination-measure") &&
+            (this.textContent?.length ?? 0) > 6
+            ? 240
+            : 100;
+        },
+      );
+      const letter = makeLetter(variant);
+      letter.paragraphs = [
+        { content: "一二三四五六七八九十十一十二", align: "left", delayMs: 0 },
+      ];
+      letter.typingSpeedMs = 10_000;
+      const { container } = render(
+        <MemoryRouter>
+          <LetterExperience letter={letter} returnTo={null} />
+        </MemoryRouter>,
+      );
 
-    fireEvent.click(screen.getByRole("button", { name: /点击开启/ }));
-    const nextButton = await screen.findByRole("button", { name: "下一页" });
-    const firstPage = container.querySelector<HTMLElement>(
-      ".letter-paper-current",
-    );
-    expect(nextButton).toBeDisabled();
-    expect(firstPage).toHaveAttribute("data-swipe-enabled", "false");
+      fireEvent.click(screen.getByRole("button", { name: /点击开启/ }));
+      const nextButton = screen.getByRole("button", { name: "下一页" });
+      const firstPage = container.querySelector<HTMLElement>(
+        ".letter-paper-current",
+      );
+      expect(nextButton).toBeDisabled();
+      expect(firstPage).toHaveAttribute("data-swipe-enabled", "false");
 
-    fireEvent.click(screen.getByRole("button", { name: "显示全文" }));
-    expect(nextButton).toBeEnabled();
-    expect(firstPage).toHaveAttribute("data-swipe-enabled", "true");
-    fireEvent.pointerDown(firstPage!, {
-      pointerId: 1,
-      pointerType: "touch",
-      isPrimary: true,
-      clientX: 150,
-      clientY: 100,
-    });
-    fireEvent.pointerUp(firstPage!, {
-      pointerId: 1,
-      pointerType: "touch",
-      isPrimary: true,
-      clientX: 150,
-      clientY: 20,
-    });
+      fireEvent.click(screen.getByRole("button", { name: "显示全文" }));
+      expect(nextButton).toBeEnabled();
+      expect(firstPage).toHaveAttribute("data-swipe-enabled", "true");
+      fireEvent.pointerDown(firstPage!, {
+        pointerId: 1,
+        pointerType: "touch",
+        isPrimary: true,
+        clientX: 150,
+        clientY: 100,
+      });
+      fireEvent.pointerUp(firstPage!, {
+        pointerId: 1,
+        pointerType: "touch",
+        isPrimary: true,
+        clientX: 150,
+        clientY: 20,
+      });
 
-    expect(screen.getByLabelText(/第 2 页/)).toBeInTheDocument();
-    expect(
-      container.querySelector(".letter-paper-turning"),
-    ).toBeInTheDocument();
-    expect(container.querySelector(".letter-paper-curl")).toBeInTheDocument();
-    expect(container.querySelectorAll(".letter-paper")).toHaveLength(2);
-  });
+      expect(screen.getByLabelText(/第 2 页/)).toBeInTheDocument();
+      expect(
+        container.querySelector(".letter-paper-turning"),
+      ).toBeInTheDocument();
+      expect(container.querySelector(".letter-paper-curl")).toBeInTheDocument();
+      expect(container.querySelectorAll(".letter-paper")).toHaveLength(2);
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(920);
+      });
+      fireEvent.keyDown(document, { key: "ArrowLeft" });
+      expect(screen.getByLabelText(/第 1 页/)).toBeInTheDocument();
+    },
+  );
 
   it("measures pagination without animation transforms changing page boundaries", async () => {
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue({

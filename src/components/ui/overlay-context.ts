@@ -11,6 +11,7 @@ export interface OverlayContextValue {
 export const OverlayContext = createContext<OverlayContextValue | null>(null);
 
 export const overlayPriority = {
+  homeLetter: 10,
   notification: 20,
   rank: 40,
   content: 60,

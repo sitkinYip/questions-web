@@ -36,7 +36,12 @@ export function gameHomeQuery(playerId: string) {
   });
 }
 
-function dedicatedList<T extends keyof GameHome>(section: T, playerId: string) {
+type GameListSection = keyof typeof gameKeys & keyof GameHome;
+
+function dedicatedList<T extends GameListSection>(
+  section: T,
+  playerId: string,
+) {
   return {
     queryKey: gameKeys[section](playerId),
     queryFn: ({ signal }: { signal: AbortSignal }) =>
@@ -51,7 +56,7 @@ export function useLegacyGameHomePolling(playerId: string, enabled: boolean) {
   useQuery({ ...dedicatedList("notifications", playerId), ...options });
 }
 
-function useGameList<T extends keyof GameHome>(
+function useGameList<T extends GameListSection>(
   section: T,
   standalonePoll: boolean,
 ) {
@@ -81,7 +86,7 @@ export function useGameNotifications(poll = false) {
 export function invalidateGameList(
   client: QueryClient,
   playerId: string,
-  section: keyof GameHome,
+  section: GameListSection,
 ) {
   const home = gameKeys.home(playerId);
   const requests = [
@@ -101,5 +106,5 @@ export function useGameHomePolling(playerId: string, enabled: boolean) {
     refetchInterval: (query) =>
       query.state.data === null ? false : syncInterval,
   });
-  return home.data !== null;
+  return home.data;
 }

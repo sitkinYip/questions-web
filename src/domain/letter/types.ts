@@ -1,4 +1,13 @@
-export type LetterVariant = "modern" | "classical" | "magic";
+export const letterVariants = [
+  "modern",
+  "classical",
+  "magic",
+  "aurora",
+  "editorial",
+  "celestial",
+] as const;
+
+export type LetterVariant = (typeof letterVariants)[number];
 export type LetterParagraphAlign =
   "left" | "center" | "right" | "top" | "bottom";
 
@@ -18,6 +27,7 @@ export interface Letter {
   hintText: string;
   paragraphs: readonly LetterParagraph[];
   backgroundImages: readonly string[];
+  coverImageUrl?: string;
   pageBackgroundUrl?: string;
   mainAudioUrl?: string;
   typingSpeedMs: number;

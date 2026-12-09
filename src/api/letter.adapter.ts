@@ -12,6 +12,7 @@ export function adaptLetterRecord(record: LetterRecord): Letter {
     description: record.desc ?? undefined,
     hintText:
       record.hintText ??
+      uiCopy.letterExperience.variants[record.type]?.openHint ??
       (record.type === "classical"
         ? uiCopy.letterAdapter.classicalHint
         : uiCopy.letterAdapter.openHint),
@@ -26,6 +27,9 @@ export function adaptLetterRecord(record: LetterRecord): Letter {
     backgroundImages: record.bgImages
       .map(sanitizeMediaUrl)
       .filter((url): url is string => Boolean(url)),
+    coverImageUrl: record.coverImageUrl
+      ? (sanitizeMediaUrl(record.coverImageUrl) ?? undefined)
+      : undefined,
     pageBackgroundUrl: record.bgImg
       ? (sanitizeMediaUrl(record.bgImg) ?? undefined)
       : undefined,

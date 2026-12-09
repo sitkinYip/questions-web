@@ -10,10 +10,12 @@ export interface SafeUrl {
 
 export function classifySafeUrl(rawUrl: string): SafeUrl | null {
   const value = rawUrl.trim();
+  if (value.includes("\\") || /[\t\r\n]/.test(value)) return null;
   if (value.startsWith("/") && !value.startsWith("//")) {
     return { href: value, target: "internal" };
   }
 
+  if (!/^https?:\/\//i.test(value)) return null;
   try {
     const url = new URL(value);
     if (url.protocol === "http:" || url.protocol === "https:") {

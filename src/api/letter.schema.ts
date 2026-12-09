@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { letterVariants } from "@/domain/letter/types";
 
 const paragraphSchema = z.object({
   content: z.string(),
@@ -18,7 +19,7 @@ const paragraphSchema = z.object({
 export const letterRecordSchema = z.object({
   id: z.string(),
   from: z.string(),
-  type: z.enum(["modern", "classical", "magic"]),
+  type: z.enum(letterVariants),
   title: z.string().nullish(),
   desc: z.string().nullish(),
   hintText: z.string().nullish(),
@@ -31,6 +32,7 @@ export const letterRecordSchema = z.object({
     .nullish()
     .transform((value) => value ?? []),
   bgImg: z.string().nullish(),
+  coverImageUrl: z.string().nullish(),
   mainAudio: z.string().nullish(),
   speed: z.number().int().positive().nullish(),
   updated: z.string(),

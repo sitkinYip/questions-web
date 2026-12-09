@@ -125,7 +125,7 @@
 以下约束均由自动化脚本或 E2E 强校验，修改任意 UI/样式代码时必须逐项自查：
 
 1. **样式架构门禁（`pnpm check:styles` → [verify-style-architecture.mjs](../scripts/verify-style-architecture.mjs)）**：
-   - `src/index.css` 仅允许 `@import`，且必须严格匹配 49 个模块的固定级联顺序。
+   - `src/index.css` 仅允许 `@import`，且必须严格匹配样式架构脚本中登记的模块及其级联顺序。
    - `src/styles/` 下每个 CSS 文件行数上限 **650 行**。
    - `@keyframes` 只能写在 `src/styles/effects/*-keyframes.css` 中。
    - 结构层 CSS（全部 `desktop/*`、`layout/*`、`components/controls-and-overlays.css`、`components/password-input.css`、`features/game*.css`、`features/quest.css`、`features/question-images.css`、`features/records.css`、`effects/celestial-atlas.css`）**严禁出现字面量颜色**（`#hex`、`rgb()`、`rgba()`、`hsl()`、`hsla()`），**连注释里的 `#022` 也会触发正则报错**！一律在 `foundation/tokens.css` 声明语义变量后消费。

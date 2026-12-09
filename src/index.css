@@ -25,6 +25,7 @@
 @import "@/styles/components/audio-control.css";
 @import "@/styles/components/multi-clue-launcher.css";
 @import "@/styles/components/media-viewer.css";
+@import "@/styles/features/home-letter.css";
 @import "@/styles/effects/archive-lighting.css";
 @import "@/styles/effects/archive-keyframes.css";
 @import "@/styles/effects/overlay-lighting.css";
@@ -33,6 +34,7 @@
 @import "@/styles/features/records.css";
 @import "@/styles/features/rank.css";
 @import "@/styles/features/letter.css";
+@import "@/styles/features/letter-variants.css";
 @import "@/styles/features/letter-page-turn.css";
 @import "@/styles/features/bless.css";
 @import "@/styles/effects/keyframes.css";

@@ -601,7 +601,14 @@ test("desktop inbox keeps compact rows and offers read acknowledgement from its 
   await expectPageFits(page);
 });
 
-for (const variant of ["modern", "classical", "magic"] as const) {
+for (const variant of [
+  "modern",
+  "classical",
+  "magic",
+  "aurora",
+  "editorial",
+  "celestial",
+] as const) {
   test(`desktop ${variant} letter fits, paginates and keeps direct return visible`, async ({
     page,
   }) => {

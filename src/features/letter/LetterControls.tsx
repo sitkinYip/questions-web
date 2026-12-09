@@ -1,8 +1,11 @@
 import { uiCopy } from "@/config/ui-copy";
+import type { LetterVariant } from "@/domain/letter/types";
 import type { LetterSwipeAxis } from "@/features/letter/letterPagination";
 import { BookOpenTextIcon, ArrowLeftIcon } from "@phosphor-icons/react";
+import type { ReactNode } from "react";
 
 interface LetterControlsProps {
+  variant: LetterVariant;
   desktop: boolean;
   pageCount: number;
   pageIndex: number;
@@ -14,9 +17,11 @@ interface LetterControlsProps {
   skipTyping: () => void;
   closeLetter: () => void;
   returnTo: string | null;
+  audioControl?: ReactNode;
 }
 
 export function LetterControls({
+  variant,
   desktop,
   pageCount,
   pageIndex,
@@ -28,25 +33,37 @@ export function LetterControls({
   skipTyping,
   closeLetter,
   returnTo,
+  audioControl,
 }: LetterControlsProps) {
+  const variantCopy = uiCopy.letterExperience.variants[variant];
+  const pageNumber = pageIndex + 1;
+  const formatPage = (page: number) =>
+    variant === "editorial" ? String(page).padStart(2, "0") : page;
+
   return (
     <footer className="letter-controls">
       {desktop && (
         <div className="letter-desktop-guide">
           <BookOpenTextIcon weight="thin" aria-hidden="true" />
-          <p className="eyebrow">{uiCopy.letterControls.continuing}</p>
+          {!variantCopy && (
+            <p className="eyebrow">{uiCopy.letterControls.continuing}</p>
+          )}
           <h2>{uiCopy.letterControls.title}</h2>
-          <p>
-            {isFinished
-              ? uiCopy.letterControls.readingHint
-              : uiCopy.letterControls.typingHint}
-          </p>
-          <span>
-            {uiCopy.letterControls.pageSummary(pageIndex + 1, pageCount)}
-          </span>
+          {(!variantCopy || !isFinished) && (
+            <p>
+              {isFinished
+                ? uiCopy.letterControls.readingHint
+                : uiCopy.letterControls.typingHint}
+            </p>
+          )}
+          {!variantCopy && (
+            <span>
+              {uiCopy.letterControls.pageSummary(pageNumber, pageCount)}
+            </span>
+          )}
         </div>
       )}
-      {pageCount > 1 && (
+      {(pageCount > 1 || variantCopy) && (
         <div
           className="letter-page-navigation"
           data-locked={canTurnPages ? "false" : "true"}
@@ -66,12 +83,9 @@ export function LetterControls({
             {uiCopy.letterControls.previous}
           </button>
           <span
-            aria-label={uiCopy.letterControls.pageLabel(
-              pageIndex + 1,
-              pageCount,
-            )}
+            aria-label={uiCopy.letterControls.pageLabel(pageNumber, pageCount)}
           >
-            {pageIndex + 1} / {pageCount}
+            {formatPage(pageNumber)} / {formatPage(pageCount)}
           </span>
           <button
             type="button"
@@ -107,6 +121,7 @@ export function LetterControls({
         <button type="button" onClick={closeLetter}>
           {uiCopy.letterControls.close}
         </button>
+        {audioControl}
       </div>
       {desktop && returnTo && (
         <a className="letter-desktop-return" href={returnTo}>

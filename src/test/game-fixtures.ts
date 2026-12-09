@@ -1,10 +1,33 @@
 import type {
   GameAssignmentSummary,
+  GameHomeLetter,
   GameMinigameConfig,
   GameNotification,
   GamePlayer,
   GameReward,
 } from "@/api/game.contracts";
+
+export function makeHomeLetter(
+  overrides: Partial<GameHomeLetter> = {},
+): GameHomeLetter {
+  return {
+    id: "home-welcome",
+    template: "welcome",
+    themeMode: "auto",
+    badgeText: "初次启程",
+    title: "欢迎来到赴星之约",
+    subtitle: "首封专属欢迎礼 · 仅展示一次",
+    heroType: "none",
+    heroUrl: "",
+    heroPosterUrl: "",
+    heroLoop: false,
+    content: "愿这一程星海，成为你旅途里最安静也最明亮的一页。",
+    buttonText: "开启星海之旅",
+    actionUrl: "",
+    dismissible: true,
+    ...overrides,
+  };
+}
 
 export function makeMinigameConfig(
   overrides: Partial<GameMinigameConfig> = {},

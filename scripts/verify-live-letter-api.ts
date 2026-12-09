@@ -1,5 +1,6 @@
 import { adaptLetterRecord } from "@/api/letter.adapter.ts";
 import { lettersResponseSchema } from "@/api/letter.schema.ts";
+import { letterVariants } from "@/domain/letter/types.ts";
 
 let input = "";
 process.stdin.setEncoding("utf8");
@@ -19,7 +20,7 @@ console.log(
     {
       parsedItems: letters.length,
       variants: Object.fromEntries(
-        ["modern", "classical", "magic"].map((variant) => [
+        letterVariants.map((variant) => [
           variant,
           letters.filter((letter) => letter.variant === variant).length,
         ]),

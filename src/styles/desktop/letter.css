@@ -15,7 +15,7 @@
   padding: clamp(32px, 3vw, 48px);
 }
 .letter-page[data-desktop] .letter-paper-content > header {
-  padding-bottom: 20px;
+  padding-bottom: var(--letter-header-bottom, 20px);
 }
 .letter-page[data-desktop] .letter-paper h1 {
   font-size: 34px;
@@ -24,10 +24,10 @@
 .letter-page[data-desktop] .letter-paragraphs {
   padding-block: 24px 12px;
 }
-/* Includes the hidden pagination measure: rendered text and measuring text must agree. */
+/* 正文和隐藏测量区使用相同的字号与行高。 */
 .letter-page[data-desktop] .letter-paragraphs p {
   font-size: 18px;
-  line-height: 1.85;
+  line-height: var(--letter-line-height, 1.85);
 }
 .letter-page[data-desktop] .letter-controls {
   align-self: center;
@@ -41,7 +41,7 @@
   gap: 20px;
   padding: 28px 20px;
   color: var(--letter-ink);
-  background: var(--letter-paper-surface);
+  background: var(--letter-dock-background, var(--letter-paper-surface));
   border-color: var(--letter-paper-edge);
 }
 .letter-page[data-desktop] .letter-controls > * {
@@ -80,11 +80,11 @@
 .letter-page[data-desktop] .letter-controls button {
   min-height: 44px;
   padding-inline: 12px;
-  color: var(--letter-ink);
-  border-color: var(--letter-paper-edge);
+  color: var(--letter-button-ink, var(--letter-ink));
+  border-color: var(--letter-button-edge, var(--letter-paper-edge));
 }
 .letter-page[data-desktop] .letter-controls button:not(:disabled):hover {
-  color: var(--letter-ink);
+  color: var(--letter-button-ink, var(--letter-ink));
   background: color-mix(in srgb, var(--letter-accent) 12%, transparent);
   border-color: var(--letter-accent);
 }
@@ -116,4 +116,55 @@
   text-align: center;
   font-size: 11px;
   opacity: 0.65;
+}
+
+.letter-page--custom[data-desktop] {
+  --letter-paper-padding: clamp(36px, 4.5vw, 64px);
+}
+.letter-page--custom[data-desktop] .letter-reader {
+  width: min(1100px, 100%);
+  gap: 24px;
+}
+.letter-page--custom[data-desktop] .letter-paper {
+  padding: clamp(32px, 3.5vw, 48px) var(--letter-paper-padding) 24px;
+}
+.letter-page--custom[data-desktop] .letter-controls {
+  gap: 14px;
+  padding: 18px 16px 14px;
+}
+.letter-page--custom[data-desktop] .letter-desktop-guide > svg {
+  width: 28px;
+  height: 28px;
+  margin-bottom: 4px;
+}
+.letter-page--custom[data-desktop] .letter-desktop-guide h2 {
+  margin: 3px 0 0;
+  color: var(--letter-title-ink);
+  font: 600 20px/1.4 var(--letter-title-font, var(--font-display));
+}
+.letter-page--custom[data-desktop] .letter-desktop-guide > p {
+  margin: 8px 0 0;
+}
+.letter-page--custom[data-desktop] .letter-page-navigation > button {
+  justify-self: stretch;
+}
+.letter-page--custom[data-desktop] .letter-actions {
+  flex-flow: row wrap;
+  align-items: center;
+}
+.letter-page--custom[data-desktop] .letter-actions > button:not(.letter-audio) {
+  flex: 1 1 118px;
+}
+.letter-page--custom[data-desktop] .letter-desktop-return {
+  padding: 0;
+  border-top: 0;
+}
+.letter-page--custom[data-desktop]
+  :is(
+    .letter-desktop-guide > p,
+    .letter-desktop-keyboard,
+    .letter-desktop-return
+  ) {
+  color: var(--letter-muted);
+  opacity: 1;
 }

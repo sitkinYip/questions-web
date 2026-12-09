@@ -1,10 +1,90 @@
 import { describe, expect, it } from "vitest";
-import { makeAssignment, makePlayer } from "@/test/game-fixtures";
+import {
+  makeAssignment,
+  makeHomeLetter,
+  makePlayer,
+} from "@/test/game-fixtures";
 import {
   gameAnswerSchema,
   gameAssignmentSchema,
   gameClueSchema,
+  gameHomeLetterSchema,
+  gameHomeSchema,
+  homeLetterAckResultSchema,
 } from "@/api/game.schema";
+
+describe("首页信协议", () => {
+  const home = {
+    assignments: { items: [] },
+    rewards: { items: [] },
+    notifications: { items: [] },
+  };
+
+  it("旧版首页响应安全补齐空队列，保留新版的服务端顺序", () => {
+    expect(gameHomeSchema.parse(home)).toEqual({
+      ...home,
+      homeLetters: { items: [] },
+    });
+    const items = [
+      makeHomeLetter({ heroType: "lottie", heroUrl: "/stars.json" }),
+      makeHomeLetter({
+        id: "night",
+        template: "invitation",
+        themeMode: "dark",
+        heroType: "video",
+      }),
+      makeHomeLetter({
+        id: "news",
+        template: "announcement",
+        themeMode: "light",
+      }),
+    ];
+    expect(
+      gameHomeSchema.parse({ ...home, homeLetters: { items } }).homeLetters
+        ?.items,
+    ).toEqual(items);
+    expect(
+      gameHomeLetterSchema.safeParse({ ...items[0], dismissible: "false" })
+        .success,
+    ).toBe(false);
+  });
+
+  it.each([
+    "javascript:void(0)",
+    "//unsafe.example/",
+    "/\\unsafe.example/",
+    "/\t/unsafe.example/",
+  ])("清除不安全的素材和跳转地址 %s", (url) => {
+    expect(
+      gameHomeLetterSchema.parse(
+        makeHomeLetter({ heroUrl: url, heroPosterUrl: url, actionUrl: url }),
+      ),
+    ).toMatchObject({
+      heroUrl: "",
+      heroPosterUrl: "",
+      actionUrl: "",
+    });
+  });
+
+  it("校验回执的动作和浏览次数", () => {
+    const result = {
+      id: "receipt",
+      letterId: "home-welcome",
+      viewCount: 1,
+      lastViewedAt: "2026-12-09T12:00:00Z",
+      lastAction: "dismiss",
+      lastRequestId: "request-1",
+    };
+    expect(homeLetterAckResultSchema.parse(result)).toEqual(result);
+    expect(
+      homeLetterAckResultSchema.safeParse({ ...result, lastAction: "open" })
+        .success,
+    ).toBe(false);
+    expect(
+      homeLetterAckResultSchema.safeParse({ ...result, viewCount: -1 }).success,
+    ).toBe(false);
+  });
+});
 
 const content = {
   title: "线索",

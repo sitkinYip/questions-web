@@ -46,6 +46,10 @@ const router = createBrowserRouter(
             { index: true, element: <GameDashboard /> },
             { path: "profile", element: <GameProfilePage /> },
             { path: "rewards", element: <GameRewardsPage /> },
+            {
+              path: "collections",
+              element: <Navigate to="/rewards" replace />,
+            },
             { path: "notifications", element: <GameNotificationsPage /> },
           ],
         },

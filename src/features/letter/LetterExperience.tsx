@@ -1,5 +1,6 @@
 import { useMotionPresence } from "@/shared/motion/useMotionPresence";
 import { uiCopy } from "@/config/ui-copy";
+import { ArrowLeftIcon, PauseIcon, PlayIcon } from "@phosphor-icons/react";
 import {
   useCallback,
   useEffect,
@@ -11,6 +12,12 @@ import {
 } from "react";
 import { useDesktopLayout } from "@/shared/layout/useDesktopLayout";
 import { LetterControls } from "@/features/letter/LetterControls";
+import { LetterSealedCover } from "@/features/letter/LetterSealedCover";
+import {
+  LetterPaperDecoration,
+  LetterPaperHeader,
+  LetterVoiceStatus,
+} from "@/features/letter/LetterVariantChrome";
 import type { Letter } from "@/domain/letter/types";
 import { playAudio } from "@/shared/media/play-audio";
 import { useExperienceEnvironment } from "@/features/game/ExperienceEnvironment";
@@ -33,6 +40,7 @@ export function LetterExperience({ letter, returnTo }: LetterExperienceProps) {
   const { track: trackAnalytics, trackOnce: trackAnalyticsOnce } =
     useExperienceEnvironment();
   const isDesktop = useDesktopLayout();
+  const variantCopy = uiCopy.letterExperience.variants[letter.variant];
   const [isOpen, setIsOpen] = useState(false);
   const readerRef = useRef<HTMLElement>(null);
   const readerPresent = useMotionPresence(isOpen, readerRef);
@@ -452,15 +460,9 @@ export function LetterExperience({ letter, returnTo }: LetterExperienceProps) {
             referrerPolicy="strict-origin-when-cross-origin"
           />
         )}
-        <div className="letter-paper-frame" aria-hidden="true" />
+        <LetterPaperDecoration variant={letter.variant} />
         <div className="letter-paper-content">
-          <header>
-            <p className="eyebrow">
-              {uiCopy.letterExperience.label(letter.variant)}
-            </p>
-            {letter.title && <h1>{letter.title}</h1>}
-            {letter.description && <p>{letter.description}</p>}
-          </header>
+          <LetterPaperHeader letter={letter} />
           <div
             ref={isCurrentSheet ? pageViewportRef : undefined}
             className="letter-paragraphs"
@@ -491,17 +493,48 @@ export function LetterExperience({ letter, returnTo }: LetterExperienceProps) {
               );
             })}
           </div>
+          {variantCopy && (
+            <LetterVoiceStatus
+              label={
+                isCurrentSheet && isVoicePlaying
+                  ? variantCopy.voicePlaying
+                  : undefined
+              }
+            />
+          )}
         </div>
       </div>
     );
   };
 
+  const AudioIcon = bgmPlaying ? PauseIcon : PlayIcon;
+  const audioControl = isOpen && letter.mainAudioUrl && (
+    <button
+      className={`letter-audio ${bgmPlaying ? "is-playing" : ""}`}
+      type="button"
+      onClick={toggleBgm}
+      aria-label={
+        bgmPlaying
+          ? uiCopy.letterExperience.pause
+          : uiCopy.letterExperience.play
+      }
+    >
+      {variantCopy ? (
+        <AudioIcon weight="fill" aria-hidden="true" />
+      ) : bgmPlaying ? (
+        "Ⅱ"
+      ) : (
+        "♪"
+      )}
+    </button>
+  );
+
   return (
     <main
       data-desktop={isDesktop || undefined}
-      className={`letter-page letter-${letter.variant} ${readerPresent ? "is-open" : "is-sealed"}`}
+      className={`letter-page letter-${letter.variant} ${readerPresent ? "is-open" : "is-sealed"}${variantCopy ? " letter-page--custom" : ""}`}
     >
-      {letter.pageBackgroundUrl && (
+      {!variantCopy && letter.pageBackgroundUrl && (
         <img
           className="letter-atmosphere-image"
           src={letter.pageBackgroundUrl}
@@ -512,24 +545,19 @@ export function LetterExperience({ letter, returnTo }: LetterExperienceProps) {
       <div className="letter-atmosphere" aria-hidden="true" />
       {!readerPresent && returnTo && (
         <a className="letter-return" href={returnTo}>
-          {uiCopy.letterExperience.back}
+          {variantCopy ? (
+            <>
+              <ArrowLeftIcon size={14} aria-hidden="true" />
+              {uiCopy.letterExperience.coverBack}
+            </>
+          ) : (
+            uiCopy.letterExperience.back
+          )}
         </a>
       )}
 
       {!readerPresent ? (
-        <button className="letter-envelope" type="button" onClick={openLetter}>
-          <span className="letter-envelope-flap" aria-hidden="true" />
-          <span className="letter-seal" aria-hidden="true">
-            {letter.title?.[0] || letter.hintText[0] || "✦"}
-          </span>
-          <span className="letter-recipient">
-            {letter.title || uiCopy.letterExperience.untitled}
-          </span>
-          {letter.description && (
-            <span className="letter-description">{letter.description}</span>
-          )}
-          <span className="letter-open-hint">{letter.hintText}</span>
-        </button>
+        <LetterSealedCover letter={letter} onOpen={openLetter} />
       ) : (
         <section
           ref={readerRef}
@@ -569,6 +597,7 @@ export function LetterExperience({ letter, returnTo }: LetterExperienceProps) {
             aria-hidden="true"
           />
           <LetterControls
+            variant={letter.variant}
             desktop={isDesktop}
             pageCount={pages.length}
             pageIndex={pageIndex}
@@ -580,24 +609,12 @@ export function LetterExperience({ letter, returnTo }: LetterExperienceProps) {
             skipTyping={skipTyping}
             closeLetter={closeLetter}
             returnTo={returnTo}
+            audioControl={variantCopy ? audioControl : null}
           />
         </section>
       )}
 
-      {isOpen && letter.mainAudioUrl && (
-        <button
-          className={`letter-audio ${bgmPlaying ? "is-playing" : ""}`}
-          type="button"
-          onClick={toggleBgm}
-          aria-label={
-            bgmPlaying
-              ? uiCopy.letterExperience.pause
-              : uiCopy.letterExperience.play
-          }
-        >
-          {bgmPlaying ? "Ⅱ" : "♪"}
-        </button>
-      )}
+      {!variantCopy && audioControl}
     </main>
   );
 }

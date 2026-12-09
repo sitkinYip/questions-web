@@ -1,0 +1,650 @@
+.letter-page--custom {
+  --letter-serif:
+    "Songti SC", "Noto Serif CJK SC", "Noto Serif SC", SimSun, "STSong",
+    Georgia, serif;
+  --letter-top-inset: max(16px, var(--safe-area-top));
+  --letter-bottom-inset: max(16px, var(--safe-area-bottom));
+  --letter-paper-padding: clamp(23px, 6.5vw, 36px);
+  --letter-keyline: color-mix(in srgb, var(--letter-accent) 24%, transparent);
+  --letter-sheen: color-mix(
+    in srgb,
+    var(--letter-accent-strong) 26%,
+    transparent
+  );
+  --letter-shadow: color-mix(in srgb, var(--letter-canvas) 70%, transparent);
+  --letter-control-surface: color-mix(
+    in srgb,
+    var(--letter-paper-surface) 76%,
+    var(--letter-paper-raised)
+  );
+  --letter-pill-surface: color-mix(
+    in srgb,
+    var(--letter-accent) 7%,
+    transparent
+  );
+  min-height: 100dvh;
+  padding: var(--letter-top-inset) max(14px, env(safe-area-inset-right, 0px))
+    var(--letter-bottom-inset) max(14px, env(safe-area-inset-left, 0px));
+  color: var(--letter-ink);
+  background: var(--letter-canvas);
+}
+
+.letter-page--custom.is-sealed {
+  padding-top: calc(var(--letter-top-inset) + 52px);
+}
+
+.letter-editorial {
+  --letter-keyline: var(--letter-paper-edge);
+  --letter-sheen: var(--letter-paper-surface);
+  --letter-shadow: color-mix(in srgb, var(--letter-title-ink) 11%, transparent);
+  color-scheme: light;
+}
+
+.letter-celestial {
+  --letter-sheen: color-mix(in srgb, var(--letter-accent) 17%, transparent);
+  --letter-header-bottom: 0px;
+  --letter-title-weight: 500;
+  --letter-title-spacing: 0.06em;
+  --letter-body-font: var(--letter-serif);
+  --letter-line-height: 1.95;
+}
+
+:is(.letter-editorial, .letter-celestial) {
+  --letter-title-font: var(--letter-serif);
+}
+
+.letter-page--custom .letter-atmosphere {
+  inset: 0;
+  background: none;
+}
+
+.letter-page--custom .letter-atmosphere::after {
+  content: none;
+}
+
+.letter-aurora .letter-atmosphere {
+  background:
+    radial-gradient(
+      ellipse at 52% 40%,
+      var(--letter-paper-raised),
+      transparent 62%
+    ),
+    radial-gradient(1px 1px at 21% 24%, var(--letter-accent), transparent),
+    radial-gradient(1px 1px at 79% 18%, var(--letter-sheen), transparent),
+    radial-gradient(1px 1px at 87% 37%, var(--letter-muted), transparent),
+    radial-gradient(1px 1px at 11% 66%, var(--letter-sheen), transparent),
+    radial-gradient(1px 1px at 74% 82%, var(--letter-muted), transparent),
+    radial-gradient(1px 1px at 31% 90%, var(--letter-sheen), transparent);
+  background-attachment: fixed;
+}
+
+.letter-celestial .letter-atmosphere {
+  background:
+    radial-gradient(
+      ellipse at 50% 22%,
+      var(--letter-paper-surface),
+      transparent 68%
+    ),
+    radial-gradient(1px 1px at 77% 17%, var(--letter-sheen), transparent),
+    radial-gradient(1px 1px at 25% 78%, var(--letter-sheen), transparent);
+  background-attachment: fixed;
+}
+
+.letter-page--custom .letter-return {
+  top: var(--letter-top-inset);
+  left: max(14px, env(safe-area-inset-left, 0px));
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 0 12px;
+  color: var(--letter-ink);
+  font-size: 13px;
+  background: var(--letter-control-surface);
+  border: 1px solid var(--letter-paper-edge);
+  border-radius: var(--radius-round);
+}
+
+.letter-page--custom :is(.letter-cover, .letter-paper) {
+  border: 1px solid var(--letter-paper-edge);
+  border-radius: var(--radius-panel);
+  box-shadow:
+    inset 0 1px 0 var(--letter-sheen),
+    0 14px 40px var(--letter-shadow);
+}
+
+.letter-cover {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: minmax(112px, 1fr) auto minmax(60px, 0.42fr);
+  justify-items: center;
+  gap: clamp(16px, 4vw, 25px);
+  width: min(86%, 352px);
+  aspect-ratio: 2 / 3;
+  padding: 22px 20px 32px;
+  color: var(--letter-title-ink);
+  background: linear-gradient(
+    155deg,
+    var(--letter-paper-raised),
+    var(--letter-paper-surface) 82%
+  );
+  text-align: center;
+  cursor: pointer;
+}
+
+.letter-cover::before,
+.letter-page--custom .letter-paper-frame {
+  position: absolute;
+  inset: 8px;
+  border: 1px solid var(--letter-keyline);
+  border-radius: var(--radius-control);
+  pointer-events: none;
+}
+
+.letter-cover::before {
+  content: "";
+  box-shadow: inset 0 1px 0 var(--letter-sheen);
+}
+
+.letter-cover:is(:hover, :focus-visible) {
+  border-color: var(--letter-accent);
+}
+
+.letter-cover-emblem {
+  position: relative;
+  display: grid;
+  width: 100%;
+  place-items: center;
+  color: var(--letter-accent-strong);
+  background: radial-gradient(
+    ellipse at center,
+    var(--letter-pill-surface),
+    transparent 65%
+  );
+}
+
+.letter-orbit-seal {
+  position: relative;
+  display: block;
+  width: min(82%, 210px);
+}
+
+.letter-cover-copy {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.letter-cover-title {
+  font-family: var(--letter-title-font, var(--font-ui));
+  font-size: clamp(24px, 5.8vw, 31px);
+  font-weight: var(--letter-title-weight, 650);
+  letter-spacing: var(--letter-title-spacing, normal);
+  line-height: 1.25;
+  text-wrap: balance;
+}
+
+.letter-cover-description {
+  color: var(--letter-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.letter-cover-hint {
+  align-self: end;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 18px;
+  background: var(--letter-pill-surface);
+  border: 1px solid var(--letter-keyline);
+  border-radius: var(--radius-round);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.letter-aurora .letter-cover-hint {
+  border-color: var(--letter-sheen);
+  box-shadow:
+    inset 0 1px 0 var(--letter-sheen),
+    0 0 18px var(--letter-pill-surface);
+}
+
+.letter-editorial .letter-cover {
+  grid-template-rows: auto auto auto;
+  justify-items: stretch;
+  gap: 18px;
+  width: min(92%, 368px);
+  aspect-ratio: auto;
+  padding: 10px 10px 18px;
+  background: var(--letter-paper-surface);
+  text-align: start;
+}
+
+.letter-editorial :is(.letter-cover, .letter-paper) {
+  border-radius: var(--radius-control);
+}
+
+.letter-editorial .letter-cover::before {
+  content: none;
+}
+
+.letter-editorial-art {
+  position: relative;
+  display: block;
+  aspect-ratio: 0.94;
+}
+
+.letter-editorial-frame {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border: 1px solid var(--letter-keyline);
+  border-radius: var(--radius-sm);
+  background: var(--letter-paper-raised);
+}
+
+.letter-editorial-frame[data-has-image="false"] {
+  background:
+    linear-gradient(var(--letter-keyline), var(--letter-keyline)) left 14px top
+      62% / calc(100% - 28px) 1px no-repeat,
+    linear-gradient(var(--letter-keyline), var(--letter-keyline)) left 57% top
+      14px / 1px calc(100% - 28px) no-repeat,
+    linear-gradient(
+      150deg,
+      var(--letter-paper-surface),
+      var(--letter-paper-raised)
+    );
+}
+
+.letter-cover-image {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.letter-editorial-band {
+  position: absolute;
+  inset: -4px 6% -10px auto;
+  width: 15%;
+  border-inline: 1px solid var(--letter-sheen);
+  background: color-mix(in srgb, var(--letter-paper-surface) 65%, transparent);
+  box-shadow: 0 3px 12px var(--letter-shadow);
+}
+
+.letter-editorial-stamp {
+  position: absolute;
+  top: 70%;
+  left: 50%;
+  display: grid;
+  width: calc(100% + 12px);
+  aspect-ratio: 1;
+  place-items: center;
+  color: var(--letter-accent);
+  background: var(--letter-paper-surface);
+  box-shadow: 0 3px 12px var(--letter-shadow);
+  transform: translate(-50%, -50%);
+}
+
+.letter-stamp-star {
+  width: 45%;
+}
+
+.letter-editorial .letter-cover-copy {
+  padding-inline: 9px;
+}
+
+.letter-editorial .letter-cover-hint {
+  justify-self: end;
+  margin-inline-end: 8px;
+  color: var(--letter-paper-surface);
+  background: var(--letter-title-ink);
+}
+
+.letter-celestial .letter-cover {
+  grid-template-rows: minmax(172px, 1fr) auto minmax(64px, 0.44fr);
+  width: min(94%, 366px);
+  aspect-ratio: 3 / 5;
+  padding: 24px 22px 42px;
+}
+
+.letter-celestial .letter-orbit-seal {
+  width: min(57%, 182px);
+}
+
+.letter-star-chart {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(100%, 550px);
+  color: var(--letter-accent);
+  opacity: 0.16;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+
+.letter-corner-marks {
+  position: absolute;
+  inset: 20px;
+  color: var(--letter-accent);
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.letter-corner-marks > span {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  background:
+    linear-gradient(currentColor, currentColor) center / 1px 100% no-repeat,
+    linear-gradient(currentColor, currentColor) center / 100% 1px no-repeat;
+}
+
+.letter-corner-marks > :first-child {
+  inset: 0 auto auto 0;
+}
+.letter-corner-marks > :nth-child(2) {
+  inset: 0 0 auto auto;
+}
+.letter-corner-marks > :nth-child(3) {
+  inset: auto 0 0 auto;
+}
+.letter-corner-marks > :last-child {
+  inset: auto auto 0 0;
+}
+
+.letter-celestial .letter-cover-hint {
+  color: var(--letter-accent-strong);
+  border-color: var(--letter-paper-edge);
+}
+
+.letter-page--custom .letter-reader {
+  width: min(100%, 620px);
+  min-height: 460px;
+  height: min(
+    860px,
+    calc(100vh - var(--letter-top-inset) - var(--letter-bottom-inset))
+  );
+  height: min(
+    860px,
+    calc(100dvh - var(--letter-top-inset) - var(--letter-bottom-inset))
+  );
+  gap: 12px;
+}
+
+.letter-page--custom .letter-paper-stack::before,
+.letter-page--custom .letter-paper-stack::after {
+  content: none;
+}
+
+.letter-page--custom .letter-paper {
+  padding: clamp(23px, 5.5vw, 35px) var(--letter-paper-padding) 19px;
+  background: linear-gradient(
+    155deg,
+    var(--letter-paper-raised),
+    var(--letter-paper-surface) 74%
+  );
+}
+
+.letter-page--custom .letter-paper-content {
+  /* 为伴读提示预留一行，保持分页测量稳定。 */
+  grid-template-rows: fit-content(48%) minmax(0, 1fr) 20px;
+}
+
+.letter-page--custom .letter-paper-image {
+  opacity: 0.19;
+}
+
+.letter-paper-art {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.letter-aurora .letter-paper-art {
+  background: radial-gradient(
+    ellipse at 44% 30%,
+    transparent,
+    var(--letter-paper-surface) 115%
+  );
+}
+
+.letter-editorial .letter-paper {
+  background: var(--letter-paper-surface);
+}
+
+.letter-editorial .letter-paper-image {
+  inset: auto 0 0;
+  height: 27%;
+  opacity: 0.13;
+}
+
+.letter-editorial .letter-paper-art {
+  background: linear-gradient(
+    to bottom,
+    var(--letter-paper-surface) 73%,
+    transparent 100%
+  );
+}
+
+.letter-paper-margin {
+  position: absolute;
+  inset: 21px auto 21px calc(var(--letter-paper-padding) - 12px);
+  border-left: 1px solid var(--letter-keyline);
+}
+
+.letter-celestial .letter-paper-image {
+  opacity: 0.11;
+}
+
+.letter-celestial .letter-paper .letter-star-chart {
+  top: 56%;
+  width: min(112%, 570px);
+  opacity: 0.08;
+}
+
+.letter-page--custom .letter-variant-header {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 6px;
+  padding-bottom: var(--letter-header-bottom, 15px);
+  overflow: auto;
+  border-bottom: 1px solid var(--letter-keyline);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.letter-page--custom .letter-paper h1 {
+  margin: 0;
+  color: var(--letter-title-ink);
+  font-family: var(--letter-title-font, var(--font-ui));
+  font-size: clamp(24px, 5.8vw, 32px);
+  font-weight: var(--letter-title-weight, 650);
+  letter-spacing: var(--letter-title-spacing, normal);
+  line-height: 1.25;
+}
+
+.letter-header-description {
+  color: var(--letter-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.letter-header-star {
+  width: 17px;
+  margin-bottom: 5px;
+  color: var(--letter-accent-strong);
+}
+
+.letter-aurora .letter-variant-header {
+  border-image: linear-gradient(
+      90deg,
+      transparent,
+      var(--letter-keyline),
+      transparent
+    )
+    1;
+}
+
+.letter-editorial .letter-variant-header {
+  justify-items: start;
+  text-align: start;
+}
+
+.letter-editorial-rule {
+  width: 24px;
+  height: 3px;
+  margin-bottom: 5px;
+  background: var(--letter-accent);
+  border-radius: var(--radius-round);
+}
+
+.letter-celestial .letter-variant-header {
+  border-bottom: 0;
+}
+
+.letter-celestial-divider {
+  display: flex;
+  width: min(100%, 420px);
+  align-items: center;
+  gap: 10px;
+  margin: 14px 0 3px;
+  color: var(--letter-accent);
+}
+
+.letter-celestial-divider::before,
+.letter-celestial-divider::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--letter-paper-edge));
+}
+
+.letter-celestial-divider::after {
+  transform: scaleX(-1);
+}
+
+.letter-celestial-divider > span {
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  transform: rotate(45deg);
+}
+
+.letter-page--custom .letter-paragraphs {
+  padding: 18px 0 12px;
+}
+
+.letter-page--custom .letter-paragraphs p {
+  margin-bottom: 1em;
+  font-family: var(--letter-body-font, var(--font-ui));
+  font-size: clamp(16px, 4.2vw, 18px);
+  line-height: var(--letter-line-height, 1.8);
+}
+
+.letter-page--custom .letter-cursor {
+  background: var(--letter-accent);
+}
+
+.letter-voice-status {
+  align-self: center;
+  color: var(--letter-muted);
+  font-size: 12px;
+  line-height: 20px;
+}
+
+.letter-voice-status > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.letter-voice-status svg {
+  color: var(--letter-accent);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .letter-voice-status > span {
+    animation: mp-stagger-in 500ms cubic-bezier(0.34, 1.38, 0.64, 1) both;
+  }
+}
+
+.letter-page--custom
+  :is(
+    .letter-cover,
+    .letter-return,
+    .letter-controls button,
+    .letter-desktop-return
+  ):focus-visible {
+  outline: 2px solid var(--letter-accent);
+  outline-offset: 2px;
+}
+
+.letter-editorial .letter-page-navigation > button {
+  --letter-button-edge: transparent;
+  background: transparent;
+}
+
+.letter-editorial .letter-actions > button:not(.letter-audio) {
+  background: transparent;
+}
+
+.letter-page--custom .letter-controls .letter-audio {
+  --letter-button-ink: var(--letter-accent-strong);
+  --letter-button-edge: var(--letter-accent);
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  display: grid;
+  flex: 0 0 44px;
+  width: 44px;
+  height: 44px;
+  margin-inline-start: auto;
+  padding: 0;
+  place-items: center;
+  font-size: 15px;
+  animation: none;
+}
+
+:is(.letter-aurora, .letter-celestial) .letter-audio::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px solid var(--letter-keyline);
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+:is(.letter-aurora, .letter-celestial) .letter-audio.is-playing {
+  box-shadow:
+    0 0 0 3px var(--letter-pill-surface),
+    0 0 16px var(--letter-pill-surface);
+}
+
+@supports (
+  (backdrop-filter: blur(20px)) or (-webkit-backdrop-filter: blur(20px))
+) {
+  .letter-aurora .letter-controls {
+    --letter-dock-background: color-mix(
+      in srgb,
+      var(--letter-control-surface) 82%,
+      transparent
+    );
+    -webkit-backdrop-filter: blur(20px);
+    backdrop-filter: blur(20px);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .letter-aurora .letter-controls {
+    --letter-dock-background: var(--letter-control-surface);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}

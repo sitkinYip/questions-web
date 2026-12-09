@@ -35,6 +35,7 @@ const expectedImports = [
   "components/audio-control.css",
   "components/multi-clue-launcher.css",
   "components/media-viewer.css",
+  "features/home-letter.css",
   "effects/archive-lighting.css",
   "effects/archive-keyframes.css",
   "effects/overlay-lighting.css",
@@ -43,6 +44,7 @@ const expectedImports = [
   "features/records.css",
   "features/rank.css",
   "features/letter.css",
+  "features/letter-variants.css",
   "features/letter-page-turn.css",
   "features/bless.css",
   "effects/keyframes.css",
@@ -175,6 +177,8 @@ const themeStructuralModules = [
   "features/quest.css",
   "features/question-images.css",
   "features/records.css",
+  "features/letter-variants.css",
+  "features/home-letter.css",
 ];
 const literalColorPattern = /#[\da-f]{3,8}\b|rgba?\([^)]*\)|hsla?\([^)]*\)/i;
 for (const relative of themeStructuralModules) {

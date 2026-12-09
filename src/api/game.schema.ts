@@ -16,6 +16,8 @@ import type {
   GameAssignmentSummary,
   GameClue,
   GameHome,
+  GameHomeLetter,
+  HomeLetterAckResult,
   GameMinigameConfig,
   GameMinigameStartResult,
   GameMinigameSubmissionMeta,
@@ -341,10 +343,37 @@ export const gameNotificationSchema: z.ZodType<GameNotification> = z.object({
 export const listOf = <T>(schema: z.ZodType<T>) =>
   z.object({ items: z.array(schema) });
 
+export const gameHomeLetterSchema: z.ZodType<GameHomeLetter> = z.object({
+  id: z.string().min(1),
+  template: z.enum(["welcome", "invitation", "announcement"]),
+  themeMode: z.enum(["auto", "dark", "light"]),
+  badgeText: z.string(),
+  title: z.string(),
+  subtitle: z.string(),
+  heroType: z.enum(["none", "image", "video", "lottie"]),
+  heroUrl: media,
+  heroPosterUrl: media,
+  heroLoop: z.boolean(),
+  content: z.string(),
+  buttonText: z.string(),
+  actionUrl: media,
+  dismissible: z.boolean(),
+});
+export const homeLetterAckResultSchema: z.ZodType<HomeLetterAckResult> =
+  z.object({
+    id: z.string().min(1),
+    letterId: z.string().min(1),
+    viewCount: z.number().int().nonnegative(),
+    lastViewedAt: z.string(),
+    lastAction: z.enum(["cta", "dismiss"]),
+    lastRequestId: z.string().min(1),
+  });
+
 export const gameHomeSchema: z.ZodType<GameHome> = z.object({
   assignments: listOf(gameAssignmentSummarySchema),
   rewards: listOf(gameRewardSchema),
   notifications: listOf(gameNotificationSchema),
+  homeLetters: listOf(gameHomeLetterSchema).default({ items: [] }),
 });
 export const gameReadReceiptSchema = z.object({
   readAt: z.string().min(1),

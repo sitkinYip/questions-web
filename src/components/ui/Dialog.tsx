@@ -21,6 +21,7 @@ interface AppDialogProps {
   accessibleDescription?: string;
   overlayClassName: string;
   contentClassName: string;
+  contentData?: Record<`data-${string}`, string | undefined>;
   closeOnEscape?: boolean;
   closeOnOutside?: boolean;
   placement?: "center" | "left" | "right" | "bottom";
@@ -37,6 +38,7 @@ export function AppDialog({
   accessibleDescription,
   overlayClassName,
   contentClassName,
+  contentData,
   closeOnEscape = true,
   closeOnOutside = true,
   placement = "center",
@@ -157,6 +159,7 @@ export function AppDialog({
           style={suspended ? { display: "none" } : undefined}
         >
           <Dialog.Content
+            {...contentData}
             forceMount
             ref={setContent}
             onFocusCapture={(event) => {
