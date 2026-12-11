@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type {
   MultiQuestClue,
   QuestClue,
@@ -12,7 +12,7 @@ export interface AnswerBurstState {
   xpDelta: number;
   nextIndex: number | null;
   hasClues: boolean;
-  preserveAdvance?: boolean;
+  autoContinue?: { target: "clues" | "next"; delay: number };
 }
 
 export type PresentationStep =
@@ -24,64 +24,111 @@ export type PresentationStep =
   | { type: "advance"; index: number; delay: number }
   | { type: "rank"; rank: QuestRank };
 
+interface PresentationLayers {
+  burst: AnswerBurstState | null;
+  media: MediaViewerState;
+  textClue: QuestClue | null;
+  completion: { variant: "multi" | "final" } | null;
+  combination: MultiQuestClue | null;
+  destination: QuestFinalDestination | null;
+  rank: QuestRank | null;
+}
+
+const emptyLayers: PresentationLayers = {
+  burst: null,
+  media: null,
+  textClue: null,
+  completion: null,
+  combination: null,
+  destination: null,
+  rank: null,
+};
+
 /** Display sequencing only. The server has already judged and settled answers. */
 export function useGamePresentation(onAdvance: (index: number) => void) {
-  const [burst, setBurst] = useState<AnswerBurstState | null>(null);
-  const [media, setMedia] = useState<MediaViewerState>(null);
+  const [layers, setLayers] = useState(emptyLayers);
+  const { burst, media, textClue, completion, combination, destination, rank } =
+    layers;
+  const current = useRef(emptyLayers);
   const [videoPlaying, setVideoPlaying] = useState(false);
-  const [textClue, setTextClue] = useState<QuestClue | null>(null);
-  const [completion, setCompletion] = useState<"multi" | "final" | null>(null);
-  const [combination, setCombination] = useState<MultiQuestClue | null>(null);
-  const [destination, setDestination] = useState<QuestFinalDestination | null>(
-    null,
-  );
-  const [rank, setRank] = useState<QuestRank | null>(null);
   const queue = useRef<PresentationStep[]>([]);
   const timer = useRef<number | null>(null);
   const navigate = useRef(onAdvance);
-  useEffect(() => {
+  useLayoutEffect(() => {
     navigate.current = onAdvance;
   }, [onAdvance]);
-  useEffect(
+  useLayoutEffect(
     () => () => {
       if (timer.current !== null) window.clearTimeout(timer.current);
+      timer.current = null;
+      queue.current = [];
+      current.current = emptyLayers;
     },
     [],
   );
 
+  function updateLayers(changes: Partial<PresentationLayers>) {
+    current.current = { ...current.current, ...changes };
+    setLayers(current.current);
+  }
+  function closeLayer<K extends keyof PresentationLayers>(
+    layer: K,
+    expected = layers[layer],
+  ) {
+    // Claim this instance before React renders again. Stale events cannot close its successor.
+    if (!expected || current.current[layer] !== expected) return false;
+    updateLayers({ [layer]: null });
+    return true;
+  }
+  function clearTimer() {
+    if (timer.current !== null) window.clearTimeout(timer.current);
+    timer.current = null;
+  }
   function next() {
     const step = queue.current.shift();
     if (!step) return;
     switch (step.type) {
-      case "burst":
-        setBurst(step.burst);
+      case "burst": {
+        const shown = { ...step.burst };
+        updateLayers({ burst: shown });
+        if (shown.autoContinue) {
+          timer.current = window.setTimeout(
+            () => closeBurst(shown, true),
+            shown.autoContinue.delay,
+          );
+        }
         return;
+      }
       case "clue":
         if (step.clue.kind === "text") {
-          setTextClue(step.clue);
+          updateLayers({ textClue: { ...step.clue } });
           return;
         }
         if (step.clue.kind === "image" && step.clue.imageUrls.length) {
-          setMedia({ type: "images", urls: step.clue.imageUrls, index: 0 });
+          updateLayers({
+            media: { type: "images", urls: step.clue.imageUrls, index: 0 },
+          });
           return;
         }
         if (step.clue.kind === "video" && step.clue.url) {
-          setMedia({ type: "video", url: step.clue.url });
+          updateLayers({
+            media: { type: "video", url: step.clue.url, clueId: step.clue.id },
+          });
           return;
         }
         next();
         return;
       case "completion":
-        setCompletion(step.variant);
+        updateLayers({ completion: { variant: step.variant } });
         return;
       case "combination":
-        setCombination(step.clue);
+        updateLayers({ combination: { ...step.clue } });
         return;
       case "destination":
-        setDestination(step.destination);
+        updateLayers({ destination: { ...step.destination } });
         return;
       case "rank":
-        setRank(step.rank);
+        updateLayers({ rank: { ...step.rank } });
         return;
       case "advance":
         if (step.delay) {
@@ -98,52 +145,50 @@ export function useGamePresentation(onAdvance: (index: number) => void) {
   }
   function reset() {
     queue.current = [];
-    if (timer.current !== null) window.clearTimeout(timer.current);
-    timer.current = null;
-    setBurst(null);
-    setMedia(null);
+    clearTimer();
+    updateLayers(emptyLayers);
     setVideoPlaying(false);
-    setTextClue(null);
-    setCompletion(null);
-    setCombination(null);
-    setDestination(null);
-    setRank(null);
   }
   function start(steps: PresentationStep[]) {
     reset();
-    queue.current = steps;
+    queue.current = [...steps];
     next();
   }
   function closeMedia(ended = false) {
-    // Closing a video early used to cancel auto-next; only its ended event advances.
-    if (media?.type === "video" && !ended)
+    if (ended && media?.type !== "video") return;
+    if (!closeLayer("media")) return;
+    // Closing a video early cancels only auto-next, leaving later clues and rank intact.
+    if (media?.type === "video" && !ended) {
       queue.current = queue.current.filter((step) => step.type !== "advance");
-    setMedia(null);
+    }
     setVideoPlaying(false);
     next();
   }
-  function closeBurst(shouldAdvance = true) {
-    const current = burst;
-    setBurst(null);
-    // 玩家主动点击“下一题”时直接切题并跳过重复的延迟前进；点背景/Esc 则留在当前题。
-    if (!shouldAdvance || !current?.preserveAdvance)
+  function closeBurst(shown: AnswerBurstState | null, shouldAdvance: boolean) {
+    if (!shown || !closeLayer("burst", shown)) return;
+    clearTimer();
+    if (shown.autoContinue?.target !== "clues") {
       queue.current = queue.current.filter((step) => step.type !== "advance");
-    if (
-      shouldAdvance &&
-      current?.nextIndex !== null &&
-      current?.nextIndex !== undefined
-    ) {
-      navigate.current(current.nextIndex);
+      if (shouldAdvance && shown.nextIndex !== null) {
+        navigate.current(shown.nextIndex);
+      }
     }
     next();
+  }
+  function closeAndContinue(layer: keyof PresentationLayers) {
+    if (closeLayer(layer)) next();
   }
   return {
     burst,
     media,
     videoPlaying,
-    setVideoPlaying,
+    setVideoPlaying: (playing: boolean) => {
+      if (media?.type === "video" && current.current.media === media) {
+        setVideoPlaying(playing);
+      }
+    },
     textClue,
-    completion,
+    completion: completion?.variant ?? null,
     combination,
     destination,
     rank,
@@ -158,49 +203,38 @@ export function useGamePresentation(onAdvance: (index: number) => void) {
     ),
     start,
     reset,
-    continueBurst: () => closeBurst(true),
-    dismissBurst: () => closeBurst(false),
+    continueBurst: () => closeBurst(burst, true),
+    dismissBurst: () => closeBurst(burst, false),
     openImages: (urls: readonly string[], index = 0) => {
       if (urls.length) {
         setVideoPlaying(false);
-        setMedia({
-          type: "images",
-          urls,
-          index: Math.min(Math.max(0, index), urls.length - 1),
+        updateLayers({
+          media: {
+            type: "images",
+            urls,
+            index: Math.min(Math.max(0, index), urls.length - 1),
+          },
         });
       }
     },
     openVideo: (url: string, poster?: string) => {
       setVideoPlaying(false);
-      setMedia({ type: "video", url, poster });
+      updateLayers({ media: { type: "video", url, poster } });
     },
-    openText: setTextClue,
-    openCombination: setCombination,
-    changeImageIndex: (index: number) =>
-      setMedia((current) =>
-        current?.type === "images" ? { ...current, index } : current,
-      ),
+    openText: (clue: QuestClue) => updateLayers({ textClue: { ...clue } }),
+    openCombination: (clue: MultiQuestClue) =>
+      updateLayers({ combination: { ...clue } }),
+    changeImageIndex: (index: number) => {
+      if (media?.type === "images" && current.current.media === media) {
+        updateLayers({ media: { ...media, index } });
+      }
+    },
     closeMedia: () => closeMedia(),
     videoEnded: () => closeMedia(true),
-    closeText: () => {
-      setTextClue(null);
-      next();
-    },
-    continueCompletion: () => {
-      setCompletion(null);
-      next();
-    },
-    closeCombination: () => {
-      setCombination(null);
-      next();
-    },
-    closeDestination: () => {
-      setDestination(null);
-      next();
-    },
-    closeRank: () => {
-      setRank(null);
-      next();
-    },
+    closeText: () => closeAndContinue("textClue"),
+    continueCompletion: () => closeAndContinue("completion"),
+    closeCombination: () => closeAndContinue("combination"),
+    closeDestination: () => closeAndContinue("destination"),
+    closeRank: () => closeAndContinue("rank"),
   };
 }

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, type CSSProperties } from "react";
 import { useCountUp } from "@/design/useCountUp";
 
 // Motion Prompt #003 · MIT License (c) 2026 Shohei Ohtaki · https://showheyohtaki.github.io/motion-prompt/#003
@@ -10,6 +10,7 @@ export interface StarBurstOverlayProps {
   xpDelta?: number;
   actionLabel?: string;
   secondaryLabel?: string;
+  autoAdvance?: { durationMs: number; label: string };
   reducedMotion?: boolean;
   onAction: () => void;
   onDismiss?: () => void;
@@ -27,11 +28,13 @@ export function StarBurstOverlay({
   xpDelta = 20,
   actionLabel = "下一题",
   secondaryLabel,
+  autoAdvance,
   reducedMotion,
   onAction,
   onDismiss,
 }: StarBurstOverlayProps) {
   const gradId = useId();
+  const advanceId = useId();
   const actionRef = useRef<HTMLButtonElement | null>(null);
   const systemReduced =
     typeof window !== "undefined" &&
@@ -46,9 +49,11 @@ export function StarBurstOverlay({
   });
 
   useEffect(() => {
-    if (!open) return;
-    actionRef.current?.focus({ preventScroll: true });
-    if (!onDismiss) return;
+    if (open) actionRef.current?.focus({ preventScroll: true });
+  }, [open]);
+
+  useEffect(() => {
+    if (!open || !onDismiss) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
         event.preventDefault();
@@ -67,6 +72,7 @@ export function StarBurstOverlay({
       role="dialog"
       aria-modal="true"
       aria-label={title}
+      aria-describedby={autoAdvance ? advanceId : undefined}
       onClick={(event) => {
         if (event.target === event.currentTarget && onDismiss) onDismiss();
       }}
@@ -78,7 +84,7 @@ export function StarBurstOverlay({
           <span
             key={deg}
             className="sw-burst__ray"
-            style={{ "--ray-deg": `${deg}deg` } as React.CSSProperties}
+            style={{ "--ray-deg": `${deg}deg` } as CSSProperties}
           />
         ))}
         <svg
@@ -89,9 +95,9 @@ export function StarBurstOverlay({
         >
           <defs>
             <linearGradient id={gradId} x1="50%" y1="0%" x2="50%" y2="100%">
-              <stop offset="0%" stopColor="#FFFFFF" />
-              <stop offset="60%" stopColor="#B8D4FF" />
-              <stop offset="100%" stopColor="#699BFF" />
+              <stop offset="0%" stopColor="var(--color-star-core)" />
+              <stop offset="60%" stopColor="var(--color-star-mid)" />
+              <stop offset="100%" stopColor="var(--color-star-edge)" />
             </linearGradient>
           </defs>
           <path
@@ -127,6 +133,22 @@ export function StarBurstOverlay({
         >
           {actionLabel}
         </button>
+        {autoAdvance && (
+          <div className="sw-burst__progress">
+            <span className="sw-burst__track" aria-hidden="true">
+              <span
+                className="sw-burst__lifeline"
+                data-static={effectiveReduced || undefined}
+                style={
+                  {
+                    "--burst-auto-duration": `${autoAdvance.durationMs}ms`,
+                  } as CSSProperties
+                }
+              />
+            </span>
+            <span id={advanceId}>{autoAdvance.label}</span>
+          </div>
+        )}
         {secondaryLabel && onDismiss && (
           <button
             type="button"

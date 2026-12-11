@@ -172,9 +172,7 @@
   font-size: 11px;
 }
 
-.inline-warning,
-.availability-notice,
-.penalty-state {
+.inline-warning {
   border: 1px solid var(--color-accent-border);
   border-radius: var(--radius-control);
   background: var(--color-accent-faint);
@@ -508,10 +506,6 @@
   margin-top: 10px;
 }
 
-.availability-notice {
-  margin-top: 16px;
-}
-
 /* 移动端底部悬浮独立输入栏（完全脱离题卡） */
 .quest-input-dock {
   position: fixed;
@@ -567,6 +561,7 @@
 .answer-input-bar .text-answer {
   flex: 1 1 auto;
   min-width: 0;
+  border-radius: var(--radius-round);
 }
 
 .answer-input-bar__field.ui-input {

@@ -14,7 +14,7 @@ import {
   QueryClientProvider,
   useQuery,
 } from "@tanstack/react-query";
-import { gameApi } from "@/api/game.client";
+import { GameApiError, gameApi } from "@/api/game.client";
 import { uiCopy } from "@/config/ui-copy";
 import type {
   GameAssignment,
@@ -167,6 +167,7 @@ function renderGame(value = assignment()) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
+  const setPlayer = vi.fn();
   clients.push(client);
   function Harness() {
     const query = useQuery({
@@ -181,16 +182,14 @@ function renderGame(value = assignment()) {
     <MemoryRouter>
       <ThemeProvider>
         <QueryClientProvider client={client}>
-          <GameContext.Provider
-            value={{ player, setPlayer: vi.fn(), logout: vi.fn() }}
-          >
+          <GameContext.Provider value={{ player, setPlayer, logout: vi.fn() }}>
             <Harness />
           </GameContext.Provider>
         </QueryClientProvider>
       </ThemeProvider>
     </MemoryRouter>,
   );
-  return { ...view, client };
+  return { ...view, client, setPlayer };
 }
 function renderOriginal(q = quest) {
   return render(
@@ -207,12 +206,61 @@ function renderOriginal(q = quest) {
 function cardMarkup() {
   return document.querySelector(".quest-card")!.outerHTML;
 }
+function legacyCardWithoutInlineFeedback() {
+  const card = document
+    .querySelector(".quest-card")!
+    .cloneNode(true) as Element;
+  card.querySelector(".feedback")!.remove();
+  return card.outerHTML;
+}
 function submit(value?: string) {
   if (value !== undefined)
     fireEvent.change(screen.getByPlaceholderText("输入你的答案"), {
       target: { value },
     });
   fireEvent.click(screen.getByRole("button", { name: "提交答案" }));
+}
+
+function expectSuccessFeedback(status: HTMLElement, message: string) {
+  expect(status).toHaveAttribute("data-tone", "success");
+  expect(status).toHaveAttribute("aria-live", "polite");
+  expect(status).toHaveAttribute("aria-atomic", "true");
+  expect(status.querySelector(".sr-only")).toHaveTextContent(
+    uiCopy.answerFeedback.success,
+  );
+  expect(status.querySelector(".feedback__emblem")).toHaveAttribute(
+    "aria-hidden",
+    "true",
+  );
+  expect(status.querySelector(".feedback__content")).toHaveTextContent(message);
+  expect(status.querySelector(".feedback__lifeline")).toBeNull();
+}
+
+function expectQuestNotice(message: string, durationMs = 3000) {
+  const status = screen.getByRole("status");
+  expect(status).toHaveClass("quest-notice");
+  expect(status).toHaveAttribute("data-tone", "danger");
+  expect(status).toHaveAttribute("aria-live", "assertive");
+  expect(status).toHaveAttribute("aria-atomic", "true");
+  expect(status.querySelector(".sr-only")).toHaveTextContent(
+    uiCopy.answerFeedback.danger,
+  );
+  expect(status.querySelector(".quest-notice__emblem")).toHaveAttribute(
+    "aria-hidden",
+    "true",
+  );
+  expect(status.querySelector(".quest-notice__lifeline")).toHaveAttribute(
+    "aria-hidden",
+    "true",
+  );
+  expect(status.querySelector(".quest-notice__message")).toHaveTextContent(
+    message,
+  );
+  const capsule = status.querySelector<HTMLElement>(".quest-notice__capsule");
+  expect(capsule?.style.getPropertyValue("--quest-notice-duration")).toBe(
+    `${durationMs}ms`,
+  );
+  return capsule;
 }
 
 beforeEach(() => {
@@ -458,38 +506,50 @@ describe("玩家端小游戏题卡", () => {
 });
 
 describe("original question-card presentation parity", () => {
-  it("dismisses empty-answer feedback after three seconds", () => {
+  it("restarts the three-second empty-answer toast without moving focus or attempting an API request", () => {
     vi.useFakeTimers();
     try {
+      const answer = vi.spyOn(gameApi, "answer");
       renderGame();
-      submit();
-      expect(screen.getByRole("status")).toHaveTextContent(
-        "请先输入或选择答案。",
-      );
+      const input = screen.getByPlaceholderText("输入你的答案");
+      input.focus();
+      const form = input.closest("form")!;
+      fireEvent.submit(form);
+      const first = expectQuestNotice("请先输入或选择答案。");
 
-      act(() => vi.advanceTimersByTime(3000));
+      act(() => vi.advanceTimersByTime(2999));
+      expect(first).toBeInTheDocument();
+      fireEvent.submit(form);
+      expect(first).not.toBeInTheDocument();
+      const second = expectQuestNotice("请先输入或选择答案。");
+      expect(input).toHaveFocus();
+      fireEvent.change(input, { target: { value: "继续作答" } });
+      expect(input).toHaveValue("继续作答");
+      expect(answer).not.toHaveBeenCalled();
+      act(() => vi.advanceTimersByTime(2999));
+      expect(second).toBeInTheDocument();
+      act(() => vi.advanceTimersByTime(1));
 
-      expect(screen.queryByRole("status")).not.toBeInTheDocument();
+      expect(second).not.toBeInTheDocument();
+      expect(input).toHaveFocus();
     } finally {
       vi.useRealTimers();
     }
   });
 
   it.each([undefined, "", "   "])(
-    "keeps the original empty-answer feedback for %s without submitting to the server",
-    async (value) => {
+    "announces the original empty-answer message for %s without submitting to the server",
+    (value) => {
       const answer = vi.spyOn(gameApi, "answer");
       renderOriginal();
       submit(value);
-      const original = cardMarkup();
-      expect(original).toMatchSnapshot();
+      expect(cardMarkup()).toMatchSnapshot();
+      const original = legacyCardWithoutInlineFeedback();
       cleanup();
       renderGame();
       submit(value);
       expect(cardMarkup()).toBe(original);
-      expect(screen.getByRole("status")).toHaveTextContent(
-        "请先输入或选择答案。",
-      );
+      expectQuestNotice("请先输入或选择答案。");
       expect(screen.getByPlaceholderText("输入你的答案")).not.toBeRequired();
       expect(answer).not.toHaveBeenCalled();
     },
@@ -502,7 +562,7 @@ describe("original question-card presentation parity", () => {
     renderGame();
     expect(cardMarkup()).toBe(original);
   });
-  it("keeps the original unselected-choice feedback", () => {
+  it("announces the original unselected-choice feedback in a toast", () => {
     const q: Quest = {
       ...quest,
       kind: "choice",
@@ -514,19 +574,20 @@ describe("original question-card presentation parity", () => {
     const answer = vi.spyOn(gameApi, "answer");
     renderOriginal(q);
     submit();
-    const original = cardMarkup();
-    expect(original).toMatchSnapshot();
+    expect(cardMarkup()).toMatchSnapshot();
+    const original = legacyCardWithoutInlineFeedback();
     cleanup();
     renderGame(assignment(q));
     submit();
     expect(cardMarkup()).toBe(original);
+    expectQuestNotice("请先输入或选择答案。");
     expect(answer).not.toHaveBeenCalled();
   });
   it("renders the original incorrect-answer state after the server rejects an answer", async () => {
     renderOriginal();
     submit("错误");
-    const original = cardMarkup();
-    expect(original).toMatchSnapshot();
+    expect(cardMarkup()).toMatchSnapshot();
+    const original = legacyCardWithoutInlineFeedback();
     cleanup();
     const value = assignment();
     const rejected = structuredClone(value);
@@ -541,11 +602,8 @@ describe("original question-card presentation parity", () => {
     });
     renderGame(value);
     submit("错误");
-    await waitFor(() =>
-      expect(screen.getByRole("status")).toHaveTextContent(
-        "答案不正确，可以继续尝试。",
-      ),
-    );
+    await screen.findByText("答案不正确，可以继续尝试。");
+    expectQuestNotice("答案不正确，可以继续尝试。");
     expect(cardMarkup()).toBe(original);
   });
   it("renders the original completed state only after server settlement", async () => {
@@ -569,10 +627,11 @@ describe("original question-card presentation parity", () => {
     });
     renderGame(value);
     submit("星辰大海");
-    await waitFor(() =>
-      expect(screen.getByRole("status")).toHaveTextContent(
-        "全部题目已经完成。",
+    expectSuccessFeedback(
+      await within(screen.getByRole("article", { name: "第 1 题" })).findByRole(
+        "status",
       ),
+      "全部题目已经完成。",
     );
     expect(cardMarkup()).toBe(original);
   });
@@ -603,22 +662,153 @@ describe("original question-card presentation parity", () => {
     renderGame(value);
     expect(cardMarkup()).toBe(original);
   });
-  it("keeps transport errors in the original inline feedback component", async () => {
+  it("shows a 4.2-second dismissible toast for a definitive submission error", async () => {
+    const message = "此题现在不接受作答。";
     vi.spyOn(gameApi, "answer").mockRejectedValue(
-      new Error("连接暂时中断，请重试。"),
+      new GameApiError("INVALID_ANSWER", message, 422),
     );
     renderGame();
     submit("星辰大海");
-    await waitFor(() =>
-      expect(screen.getByRole("status")).toHaveTextContent(
-        "连接暂时中断，请重试。",
-      ),
-    );
-    expect(screen.getByRole("status")).toHaveClass("feedback");
+    await screen.findByText(message);
+    const capsule = expectQuestNotice(message, 4200);
     expect(document.querySelector(".game-error")).toBeNull();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "提交答案" })).toBeEnabled();
+    fireEvent.click(screen.getByRole("button", { name: "关闭答题提示" }));
+    expect(capsule).not.toBeInTheDocument();
     await act(async () => {});
   });
+
+  it.each([
+    { locked: false, tone: "neutral", message: "距离再次尝试还有 00:45" },
+    { locked: true, tone: "danger", message: "此题已永久锁定" },
+  ])(
+    "renders $message at the top of the question card as a timer",
+    ({ locked, tone, message }) => {
+      const value = assignment();
+      value.levels[0].locked = locked;
+      value.levels[0].cooldownUntil = new Date(
+        Date.parse(value.serverTime) + 45_000,
+      ).toISOString();
+      renderGame(value);
+
+      const card = screen.getByRole("article", { name: "第 1 题" });
+      const timer = within(card).getByRole("timer");
+      expect(card).toHaveAttribute(
+        "data-lock-state",
+        locked ? "locked" : "cooldown",
+      );
+      expect(timer.previousElementSibling).toHaveClass("quest-meta");
+      expect(timer.nextElementSibling).toBe(
+        within(card).getByRole("heading", { level: 1 }),
+      );
+      expect(timer).toHaveAttribute("data-tone", tone);
+      expect(timer).toHaveTextContent(message);
+      expect(timer.querySelector(".feedback__emblem")).toHaveAttribute(
+        "aria-hidden",
+        "true",
+      );
+      expect(screen.getByRole("button", { name: "提交答案" })).toBeDisabled();
+    },
+  );
+
+  it.each([false, true])(
+    "mirrors the live penalty only after scrolling above the reading viewport (desktop %s)",
+    (desktop) => {
+      vi.stubGlobal(
+        "matchMedia",
+        vi.fn((query: string) => ({
+          matches: desktop && query === "(min-width: 1100px)",
+          addEventListener: vi.fn(),
+          removeEventListener: vi.fn(),
+        })),
+      );
+      let notify!: IntersectionObserverCallback;
+      let root: IntersectionObserverInit["root"];
+      const observe = vi.fn();
+      const disconnect = vi.fn();
+      vi.stubGlobal(
+        "IntersectionObserver",
+        class {
+          constructor(
+            callback: IntersectionObserverCallback,
+            options: IntersectionObserverInit,
+          ) {
+            notify = callback;
+            root = options.root;
+          }
+          observe = observe;
+          disconnect = disconnect;
+        },
+      );
+
+      const value = assignment();
+      value.levels[0].locked = desktop;
+      value.levels[0].cooldownUntil = new Date(
+        Date.parse(value.serverTime) + 45_000,
+      ).toISOString();
+      const { unmount } = renderGame(value);
+      const timer = screen.getByRole("timer");
+      expect(observe).toHaveBeenCalledWith(timer);
+      expect(root).toBe(desktop ? timer.parentElement : null);
+      const findCapsule = () =>
+        screen.queryByRole("button", { name: /返回题卡顶部/ });
+      const reportVisibility = (bottom: number, isIntersecting: boolean) => {
+        act(() =>
+          notify(
+            [
+              {
+                isIntersecting,
+                boundingClientRect: new DOMRect(0, bottom - 44, 200, 44),
+                rootBounds: new DOMRect(0, 90, 340, 610),
+              } as IntersectionObserverEntry,
+            ],
+            {} as IntersectionObserver,
+          ),
+        );
+      };
+
+      reportVisibility(880, false);
+      expect(findCapsule()).not.toBeInTheDocument();
+      reportVisibility(200, true);
+      expect(findCapsule()).not.toBeInTheDocument();
+      reportVisibility(70, false);
+      expect(findCapsule()).toHaveTextContent(timer.textContent!);
+      expect(findCapsule()).toHaveAttribute(
+        "data-lock-state",
+        desktop ? "locked" : "cooldown",
+      );
+      reportVisibility(200, true);
+      expect(findCapsule()).not.toBeInTheDocument();
+      unmount();
+      expect(disconnect).toHaveBeenCalledOnce();
+    },
+  );
+
+  it.each([
+    { field: "startsAt", offset: 60_000, message: /开放时间/ },
+    { field: "endsAt", offset: -60_000, message: /已于 .+ 结束/ },
+  ] as const)(
+    "renders the $field time window as a status",
+    ({ field, offset, message }) => {
+      const value = assignment();
+      value[field] = new Date(
+        Date.parse(value.serverTime) + offset,
+      ).toISOString();
+      renderGame(value);
+
+      const status = within(
+        screen.getByRole("article", { name: "第 1 题" }),
+      ).getByRole("status");
+      expect(status).toHaveClass("availability-notice");
+      expect(status).toHaveTextContent(message);
+      expect(status.querySelector(".feedback__emblem")).toHaveAttribute(
+        "aria-hidden",
+        "true",
+      );
+      expect(screen.getByRole("button", { name: "提交答案" })).toBeDisabled();
+    },
+  );
 });
 
 it("keeps a formerly untitled question untitled even when the catalog has an internal name", () => {
@@ -973,9 +1163,11 @@ describe("session and question clue integration", () => {
       renderGame(value);
       submit("星辰大海");
       await waitFor(() =>
-        expect(screen.getByRole("status")).toHaveTextContent(
-          "回答正确，当前题目已完成。",
-        ),
+        expect(
+          within(screen.getByRole("article", { name: "第 2 题" })).getByRole(
+            "status",
+          ),
+        ).toHaveTextContent("回答正确，当前题目已完成。"),
       );
       expect(
         screen.queryByRole("dialog", { name: "第一题迟到的线索" }),
@@ -1016,6 +1208,12 @@ describe("session and question clue integration", () => {
 
     renderGame(value);
     submit("星辰大海");
+    const burst = await screen.findByRole("dialog", { name: "回答正确" });
+    expect(burst).toHaveAccessibleDescription("即将播放线索");
+    expect(
+      screen.queryByRole("dialog", { name: "本题即时线索" }),
+    ).not.toBeInTheDocument();
+    fireEvent.click(within(burst).getByRole("button", { name: "继续" }));
     expect(
       await screen.findByRole("dialog", { name: "本题即时线索" }),
     ).toBeInTheDocument();
@@ -1023,6 +1221,42 @@ describe("session and question clue integration", () => {
     expect(
       await screen.findByRole("heading", { name: "下一道题" }),
     ).toBeInTheDocument();
+  });
+
+  it("leaves a late answer receipt to the query cache after leaving the route", async () => {
+    const value = assignment();
+    const settled = structuredClone(value);
+    settled.status = "completed";
+    settled.completedLevels = 1;
+    settled.levels[0].completedAt = settled.serverTime;
+    settled.clues = [gameClue({ autoPlay: true })];
+    let finish!: (receipt: Awaited<ReturnType<typeof gameApi.answer>>) => void;
+    const answer = vi.spyOn(gameApi, "answer").mockImplementation(
+      () =>
+        new Promise((resolve) => {
+          finish = resolve;
+        }),
+    );
+    const { client, setPlayer, unmount } = renderGame(value);
+    const invalidate = vi.spyOn(client, "invalidateQueries");
+    submit("星辰大海");
+    await waitFor(() => expect(answer).toHaveBeenCalledOnce());
+
+    unmount();
+    await act(async () =>
+      finish({
+        result: "correct",
+        assignment: settled,
+        player: { ...player, totalXp: 50 },
+        xpDelta: 50,
+        rewardIds: [],
+      }),
+    );
+    expect(setPlayer).not.toHaveBeenCalled();
+    expect(invalidate).toHaveBeenCalledWith({
+      queryKey: ["game", player.id, "assignment", value.id],
+    });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
   it.each([
@@ -1076,10 +1310,17 @@ describe("session and question clue integration", () => {
       renderGame(value);
       submit("星辰大海");
       await waitFor(() =>
-        expect(screen.getByRole("status")).toHaveTextContent(
-          "回答正确，当前题目已完成。",
-        ),
+        expect(
+          within(screen.getByRole("article", { name: "第 1 题" })).getByRole(
+            "status",
+          ),
+        ).toHaveTextContent("回答正确，当前题目已完成。"),
       );
+      const burst = screen.getByRole("dialog", { name: "回答正确" });
+      expect(burst).toHaveAccessibleDescription(
+        effectAutoPlay ? "即将播放线索" : "",
+      );
+      fireEvent.keyDown(window, { key: "Escape" });
       const dialog = screen.queryByRole("dialog", {
         name: "答题时行为快照",
       });

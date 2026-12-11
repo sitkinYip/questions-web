@@ -995,6 +995,9 @@ export const uiCopy = {
     success: "验证通过",
     danger: "验证未通过",
   },
+  questNoticeToast: {
+    dismiss: "关闭答题提示",
+  },
   // src/features/quest/QuestAnswerForm.tsx
   questAnswerForm: {
     answer: "答案",
@@ -1002,6 +1005,7 @@ export const uiCopy = {
     locked: "此题已永久锁定",
     penaltyRemaining: (value1: string | number | null | undefined) =>
       `距离再次尝试还有 ${value1}`,
+    returnToPenalty: (message: string) => `${message}，返回题卡顶部`,
     submit: "提交答案",
     next: "前往下一题",
   },

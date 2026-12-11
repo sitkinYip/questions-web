@@ -133,6 +133,27 @@
   --color-success: #7cd4c0;
   --color-success-surface: rgba(124, 212, 192, 0.12);
   --color-success-border: rgba(124, 212, 192, 0.38);
+  --color-feedback-success-start: rgba(124, 212, 192, 0.14);
+  --color-feedback-success-end: rgba(124, 212, 192, 0.03);
+  --color-feedback-danger-start: rgba(226, 139, 139, 0.15);
+  --color-feedback-danger-end: rgba(226, 139, 139, 0.03);
+  --color-feedback-accent-start: rgba(141, 180, 255, 0.14);
+  --color-feedback-accent-end: rgba(141, 180, 255, 0.03);
+  --color-toast-aurora-bg: rgba(18, 27, 48, 0.86);
+  --color-frost-border: rgba(165, 212, 255, 0.48);
+  --glow-frost: rgba(141, 198, 255, 0.24);
+  --color-frost-veil: rgba(154, 206, 255, 0.14);
+  --color-frost-veil-top: var(--color-frost-veil);
+  --color-frost-veil-corner: color-mix(
+    in srgb,
+    var(--color-frost-veil) 60%,
+    transparent
+  );
+  --color-frost-sheen: rgba(220, 240, 255, 0.14);
+  --color-seal-rose: rgba(226, 139, 139, 0.22);
+  --color-seal-aurora: rgba(141, 180, 255, 0.2);
+  --color-seal-border: rgba(226, 139, 139, 0.46);
+  --glow-seal: rgba(226, 139, 139, 0.22);
 
   --color-media-surface: #070b14;
   --color-canvas-ambient: rgba(112, 162, 255, 0.15);
@@ -263,6 +284,27 @@
   --color-success: #1f8a70;
   --color-success-surface: rgba(31, 138, 112, 0.1);
   --color-success-border: rgba(31, 138, 112, 0.34);
+  --color-feedback-success-start: rgba(31, 138, 112, 0.1);
+  --color-feedback-success-end: rgba(31, 138, 112, 0.02);
+  --color-feedback-danger-start: rgba(201, 74, 84, 0.1);
+  --color-feedback-danger-end: rgba(201, 74, 84, 0.02);
+  --color-feedback-accent-start: rgba(47, 107, 219, 0.1);
+  --color-feedback-accent-end: rgba(47, 107, 219, 0.02);
+  --color-toast-aurora-bg: rgba(255, 255, 255, 0.88);
+  --color-frost-border: rgba(47, 107, 219, 0.34);
+  --glow-frost: rgba(47, 107, 219, 0.16);
+  --color-frost-veil: rgba(196, 222, 255, 0.32);
+  --color-frost-veil-top: var(--color-frost-veil);
+  --color-frost-veil-corner: color-mix(
+    in srgb,
+    var(--color-frost-veil) 60%,
+    transparent
+  );
+  --color-frost-sheen: rgba(255, 255, 255, 0.72);
+  --color-seal-rose: rgba(201, 74, 84, 0.14);
+  --color-seal-aurora: rgba(47, 107, 219, 0.13);
+  --color-seal-border: rgba(201, 74, 84, 0.36);
+  --glow-seal: rgba(201, 74, 84, 0.14);
 
   --color-media-surface: #e6edf8;
   --color-canvas-ambient: rgba(84, 142, 248, 0.13);

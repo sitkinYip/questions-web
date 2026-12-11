@@ -118,7 +118,10 @@ export function answerPresentationSteps(
   const automatic = unlocked.filter(
     (clue) =>
       (effectAutoPlay?.get(clue.id) ?? clue.autoPlay) &&
-      !isCombinationClue(clue, settled.totalLevels),
+      !isCombinationClue(clue, settled.totalLevels) &&
+      (clue.kind === "text" ||
+        (clue.kind === "image" && clue.content.imageUrls.length > 0) ||
+        (clue.kind === "video" && Boolean(clue.content.url))),
   );
   const sequence: PresentationStep[] = automatic.map((clue) => ({
     type: "clue",
@@ -136,12 +139,20 @@ export function answerPresentationSteps(
     const destination = destinationView(settled);
     if (finale && destination)
       sequence.push({ type: "destination", destination });
-  } else if (settledStep?.autoNext)
-    sequence.push({
-      type: "advance",
-      index: settled.currentIndex,
-      delay: automatic.length ? 0 : 1500,
-    });
+  } else {
+    const nextLevel = settled.levels[settled.currentIndex];
+    if (
+      settledStep?.autoNext &&
+      nextLevel?.question &&
+      nextLevel.id !== stepId
+    ) {
+      sequence.push({
+        type: "advance",
+        index: settled.currentIndex,
+        delay: automatic.length ? 0 : 1500,
+      });
+    }
+  }
 
   return sequence;
 }

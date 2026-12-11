@@ -1,3 +1,171 @@
+.quest-notice-viewport,
+.quest-penalty-float {
+  position: fixed;
+  inset-inline: 16px;
+  top: max(18px, calc(var(--safe-area-top) + 12px));
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.quest-notice-viewport {
+  z-index: var(--z-toast);
+}
+
+.quest-notice {
+  max-width: min(100%, 420px);
+}
+
+.quest-notice__capsule,
+.quest-penalty-float__capsule {
+  display: flex;
+  align-items: center;
+  color: var(--color-text-strong);
+  background: var(--color-toast-aurora-bg);
+  border: 1px solid var(--color-border-strong);
+  box-shadow:
+    0 8px 28px -5px var(--color-shadow-strong),
+    inset 0 1px 0 var(--color-glass-highlight);
+  -webkit-backdrop-filter: blur(24px) saturate(155%);
+  backdrop-filter: blur(24px) saturate(155%);
+  pointer-events: auto;
+}
+
+.quest-notice__capsule {
+  position: relative;
+  gap: 8px;
+  min-height: 48px;
+  padding: 8px 18px 8px 10px;
+  border-radius: var(--radius-panel);
+  border-color: color-mix(
+    in srgb,
+    var(--color-seal-border) 58%,
+    var(--color-border-strong)
+  );
+  font: 500 14px / 20px var(--font-ui);
+  animation:
+    quest-float-enter 260ms var(--motion-spring) both,
+    ui-toast-exit 160ms var(--motion-ios)
+      calc(var(--quest-notice-duration) - 160ms) forwards;
+}
+
+.quest-notice__message {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.quest-notice__emblem {
+  position: relative;
+  display: grid;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
+  place-items: center;
+  color: var(--color-danger);
+}
+
+.quest-notice__emblem::before {
+  position: absolute;
+  width: 28px;
+  height: 12px;
+  border: 1px solid var(--color-seal-border);
+  border-radius: 50%;
+  box-shadow: 0 0 8px var(--glow-seal);
+  transform: rotate(-14deg);
+  content: "";
+}
+
+.quest-notice__lifeline {
+  position: absolute;
+  inset: auto 18% 0;
+  height: 2px;
+  border-radius: var(--radius-round);
+  background: var(--color-danger);
+  box-shadow: 0 0 8px var(--glow-seal);
+  opacity: 0.72;
+  animation: lifeline-drain var(--quest-notice-duration) linear both;
+}
+
+.quest-notice__dismiss {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+
+.quest-penalty-float {
+  z-index: var(--z-floating);
+  transition: transform 260ms var(--motion-ios);
+}
+
+:root:has(
+    .quest-layout
+      > .session-header[data-floating="true"]:not([data-hidden="true"])
+  )
+  .quest-penalty-float {
+  transform: translateY(62px);
+}
+
+.quest-penalty-float__capsule {
+  min-height: 44px;
+  max-width: 100%;
+  gap: 7px;
+  padding: 7px 14px;
+  border-color: var(--color-frost-border);
+  border-radius: var(--radius-round);
+  font: 500 13px / 18px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  animation: quest-float-enter 260ms var(--motion-spring) both;
+}
+
+.quest-penalty-float__capsule svg {
+  flex-shrink: 0;
+  color: var(--color-accent-text);
+}
+
+.quest-penalty-float__capsule[data-lock-state="locked"] {
+  border-color: var(--color-seal-border);
+}
+
+.quest-penalty-float__capsule[data-lock-state="locked"] svg {
+  color: var(--color-danger-strong);
+}
+
+@supports not (
+  (backdrop-filter: blur(24px)) or (-webkit-backdrop-filter: blur(24px))
+) {
+  .quest-notice__capsule,
+  .quest-penalty-float__capsule {
+    background: var(--color-surface-raised);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .quest-notice__capsule,
+  .quest-penalty-float__capsule {
+    background: var(--color-surface-raised);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quest-notice__capsule,
+  .quest-notice__lifeline,
+  .quest-penalty-float__capsule {
+    animation: none;
+  }
+
+  .quest-penalty-float {
+    transition: none;
+  }
+}
+
 .game-retry-overlay {
   position: fixed;
   inset: 0;

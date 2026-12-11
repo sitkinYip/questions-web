@@ -43,6 +43,7 @@ export interface GamePlaySceneProps {
     trailing?: ReactNode,
     floatingState?: { floating: boolean; hidden: boolean },
   ) => ReactNode;
+  answerNotice?: ReactNode;
   retry?: ReactNode;
   notifications?: ReactNode;
   minigame?: ReactNode;
@@ -70,6 +71,7 @@ export function GamePlayScene({
   brief,
   header,
   renderHeader,
+  answerNotice,
   retry,
   notifications,
   minigame,
@@ -84,6 +86,8 @@ export function GamePlayScene({
 }: GamePlaySceneProps) {
   const layoutRef = useRef<HTMLElement | null>(null);
   const QuestionCard = isDesktop ? DesktopQuestCard : QuestCard;
+  const burst = flow.burst;
+  const autoContinue = burst?.autoContinue;
   const step =
     assignment.levels[activeIndex] ||
     assignment.levels[assignment.currentIndex];
@@ -204,6 +208,7 @@ export function GamePlayScene({
           ? uiCopy.gamePlayPage.videoPlaying
           : uiCopy.gamePlayPage.videoStopped}
       </span>
+      {showQuestions && answerNotice}
       {retry}
       {minigame}
       <MediaViewer
@@ -216,14 +221,23 @@ export function GamePlayScene({
       />
       <ClueTextDialog clue={flow.textClue} onClose={flow.closeText} />
       <StarBurstOverlay
-        open={Boolean(flow.burst)}
-        title={flow.burst?.title}
-        xpDelta={flow.burst?.xpDelta ?? 0}
-        actionLabel={flow.burst?.nextIndex !== null ? "下一题" : "继续"}
+        open={Boolean(burst)}
+        title={burst?.title}
+        xpDelta={burst?.xpDelta ?? 0}
+        actionLabel={burst?.nextIndex != null ? "下一题" : "继续"}
         secondaryLabel={
-          flow.burst?.nextIndex !== null && flow.burst?.hasClues
+          burst?.nextIndex != null && burst.hasClues
             ? "留在当前题查看线索"
             : undefined
+        }
+        autoAdvance={
+          autoContinue && {
+            durationMs: autoContinue.delay,
+            label:
+              autoContinue.target === "clues"
+                ? "即将播放线索"
+                : "正在跳转下一题",
+          }
         }
         onAction={flow.continueBurst}
         onDismiss={flow.dismissBurst}

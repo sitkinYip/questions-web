@@ -52,7 +52,11 @@ export async function mockStarwardApi(
     mustChange?: boolean;
     bgm?: boolean;
     autoNext?: boolean;
+    settledAutoNext?: boolean;
     autoClue?: boolean;
+    automaticVideoUrl?: string;
+    automaticImageUrl?: string;
+    incorrectPenalty?: "none" | "cooldown" | "locked";
     count?: number;
     completed?: boolean;
     notifications?: boolean;
@@ -135,7 +139,7 @@ export async function mockStarwardApi(
     sessionLevel: options.autoClue ? "step0" : "",
     trigger: options.autoClue ? "level_completed" : "session_completed",
     kind: "text",
-    position: 0,
+    position: 1,
     narrative: "",
     autoPlay: Boolean(options.autoClue),
     unlockedAt: "",
@@ -145,6 +149,22 @@ export async function mockStarwardApi(
       url: "",
       imageUrls: [],
       buttonText: "收下线索",
+    },
+  };
+  const videoClue: GameClue = {
+    ...clue,
+    id: "autoplay-video",
+    definitionId: "autoplay-video",
+    sessionLevel: "step0",
+    trigger: "level_completed",
+    kind: "video",
+    position: 0,
+    autoPlay: true,
+    content: {
+      ...clue.content,
+      title: "自动播放的影像线索",
+      text: "",
+      url: options.automaticVideoUrl ?? "",
     },
   };
   const notices = options.notifications
@@ -220,6 +240,7 @@ export async function mockStarwardApi(
           : body.answer.replace(/[，,\s]/g, "") === "星辰大海";
       step.lastAnswer = body.answer;
       if (correct) {
+        step.autoNext = options.settledAutoNext ?? step.autoNext;
         step.completedAt = new Date().toISOString();
         assignment.completedLevels++;
         player.totalXp += step.xp;
@@ -235,9 +256,32 @@ export async function mockStarwardApi(
           assignment.clues = [
             { ...clue, unlockedAt: new Date().toISOString() },
           ];
+        if (options.automaticVideoUrl && index === 0)
+          assignment.clues.push({ ...videoClue, unlockedAt: step.completedAt });
+        if (options.automaticImageUrl && index === 0) {
+          assignment.clues.push({
+            ...videoClue,
+            id: "autoplay-image",
+            definitionId: "autoplay-image",
+            kind: "image",
+            position: 2,
+            unlockedAt: step.completedAt,
+            content: {
+              ...videoClue.content,
+              title: "自动播放的图片线索",
+              url: "",
+              imageUrls: [options.automaticImageUrl],
+            },
+          });
+        }
       } else {
         step.wrongCount++;
-        step.cooldownUntil = new Date(Date.now() + 60000).toISOString();
+        const penalty = options.incorrectPenalty ?? "cooldown";
+        step.locked = penalty === "locked";
+        step.cooldownUntil =
+          penalty === "cooldown"
+            ? new Date(Date.now() + 60000).toISOString()
+            : "";
       }
       const result = structuredClone({
         result: correct ? "correct" : "incorrect",

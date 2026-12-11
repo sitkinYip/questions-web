@@ -20,13 +20,3 @@ export function QuestAtmosphere() {
     </div>
   );
 }
-
-export function EnergyBurst({ tone }: { tone: "success" | "danger" }) {
-  return (
-    <div className={`energy-burst energy-burst--${tone}`} aria-hidden="true">
-      {Array.from({ length: 18 }, (_, index) => (
-        <i key={index} />
-      ))}
-    </div>
-  );
-}

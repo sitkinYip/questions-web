@@ -6,34 +6,6 @@ import { Input } from "@/components/ui/FormControls";
 import { ChoiceOptions } from "@/features/media/ChoiceOptions";
 import type { QuestCardProps } from "@/features/quest/quest-card.types";
 
-function formatPenaltyRemaining(milliseconds: number): string {
-  const seconds = Math.max(0, Math.ceil(milliseconds / 1000));
-  return `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
-}
-
-export function QuestPenaltyNotice({
-  isPermanentlyLocked,
-  isTemporarilyLocked,
-  penaltyEndsAt,
-  now,
-}: {
-  isPermanentlyLocked: boolean;
-  isTemporarilyLocked: boolean;
-  penaltyEndsAt: number | null;
-  now: number;
-}) {
-  if (!isPermanentlyLocked && !isTemporarilyLocked) return null;
-  return (
-    <p className="penalty-state" role="timer">
-      {isPermanentlyLocked
-        ? uiCopy.questAnswerForm.locked
-        : uiCopy.questAnswerForm.penaltyRemaining(
-            formatPenaltyRemaining((penaltyEndsAt ?? now) - now),
-          )}
-    </p>
-  );
-}
-
 /** Shared form and validation presentation; both layouts use the same controller. */
 export function QuestAnswerForm({
   activeQuest,
@@ -46,14 +18,12 @@ export function QuestAnswerForm({
   setAnswer,
   isPermanentlyLocked,
   isTemporarilyLocked,
-  now,
   pending = false,
   canMoveNext,
   nextIndex,
   moveTo,
   openImages,
   openVideo,
-  hidePenalty = false,
 }: Pick<
   QuestCardProps,
   | "activeQuest"
@@ -66,14 +36,13 @@ export function QuestAnswerForm({
   | "setAnswer"
   | "isPermanentlyLocked"
   | "isTemporarilyLocked"
-  | "now"
   | "pending"
   | "canMoveNext"
   | "nextIndex"
   | "moveTo"
   | "openImages"
   | "openVideo"
-> & { hidePenalty?: boolean }) {
+>) {
   const submitDisabled =
     pending ||
     isPermanentlyLocked ||
@@ -319,15 +288,6 @@ export function QuestAnswerForm({
           </label>
           {submitControl}
         </div>
-      )}
-
-      {!hidePenalty && (
-        <QuestPenaltyNotice
-          isPermanentlyLocked={isPermanentlyLocked}
-          isTemporarilyLocked={isTemporarilyLocked}
-          penaltyEndsAt={activeAttempt.penaltyEndsAt}
-          now={now}
-        />
       )}
     </form>
   );

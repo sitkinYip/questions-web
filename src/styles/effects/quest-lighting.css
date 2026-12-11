@@ -43,6 +43,143 @@
   display: none;
 }
 
+.quest-card[data-lock-state] {
+  scroll-margin-top: calc(max(14px, var(--safe-area-top)) + 58px);
+}
+
+.quest-card[data-lock-state] > .quest-card-chrome::before {
+  display: none;
+}
+
+.quest-card[data-lock-state="cooldown"] {
+  border-color: var(--color-frost-border);
+  box-shadow:
+    0 20px 54px -8px var(--color-shadow),
+    0 0 34px -8px var(--glow-frost),
+    inset 0 1px 0 var(--color-frost-border);
+}
+
+[data-lock-state="cooldown"] > .quest-card-chrome {
+  background:
+    radial-gradient(
+      ellipse 72% 46px at 68% 0,
+      var(--color-frost-veil-top),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 140px 52px at 8% 100%,
+      var(--color-frost-veil-corner),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 190px 62px at 98% 100%,
+      var(--color-frost-veil-corner),
+      transparent
+    );
+}
+
+[data-lock-state="cooldown"] > .quest-card-chrome > i:first-child {
+  position: absolute;
+  inset: 11px -5px auto auto;
+  display: block;
+  width: 112px;
+  height: 3px;
+  border-radius: var(--radius-round);
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-frost-sheen),
+    transparent
+  );
+  transform: rotate(-26deg);
+}
+
+.quest-card[data-lock-state="locked"] {
+  border-color: var(--color-seal-border);
+  box-shadow:
+    0 20px 54px -8px var(--color-shadow),
+    0 0 32px -8px var(--glow-seal),
+    inset 0 1px 0 var(--color-seal-aurora),
+    inset 0 0 0 1px var(--color-seal-aurora);
+}
+
+[data-lock-state="locked"] > .quest-card-chrome {
+  background:
+    radial-gradient(
+      ellipse 150px 28px at 84% 0,
+      var(--color-seal-aurora),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 150px 30px at 14% 100%,
+      var(--color-seal-rose),
+      transparent
+    );
+}
+
+[data-lock-state="locked"] > .quest-card-chrome > i {
+  position: absolute;
+  display: flex;
+}
+
+[data-lock-state="locked"] > .quest-card-chrome > i:nth-child(-n + 2) {
+  width: min(48%, 240px);
+  height: 32px;
+}
+
+[data-lock-state="locked"] > .quest-card-chrome > i:first-child {
+  top: -1px;
+  right: 12px;
+}
+
+[data-lock-state="locked"] > .quest-card-chrome > i:nth-child(2) {
+  bottom: -1px;
+  left: 12px;
+}
+
+[data-lock-state="locked"] > .quest-card-chrome > i:nth-child(-n + 2)::before,
+[data-lock-state="locked"] > .quest-card-chrome > i:nth-child(-n + 2)::after {
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 4px;
+  border-radius: var(--radius-round);
+  content: "";
+}
+
+[data-lock-state="locked"] > .quest-card-chrome > i:nth-child(-n + 2)::before {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-seal-aurora) 48%,
+    transparent
+  );
+  transform: rotate(-9deg);
+}
+
+[data-lock-state="locked"] > .quest-card-chrome > i:nth-child(-n + 2)::after {
+  background: linear-gradient(
+    90deg,
+    transparent,
+    var(--color-seal-rose) 52%,
+    transparent
+  );
+  transform: rotate(7deg);
+}
+
+[data-lock-state="locked"] > .quest-card-chrome > i:nth-child(3) {
+  top: 10px;
+  right: 12%;
+  color: var(--color-accent);
+  opacity: 0.47;
+}
+
+[data-lock-state="locked"] > .quest-card-chrome > i:nth-child(4) {
+  bottom: 11px;
+  left: 10%;
+  color: var(--color-danger);
+  opacity: 0.56;
+}
+
 .choice-option {
   position: relative;
   isolation: isolate;

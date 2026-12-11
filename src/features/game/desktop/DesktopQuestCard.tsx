@@ -1,16 +1,19 @@
 import { useState } from "react";
 import { LightbulbFilamentIcon } from "@phosphor-icons/react";
 import { uiCopy } from "@/config/ui-copy";
-import { EnergyBurst } from "@/components/effects/QuestAtmosphere";
 import { Sheet } from "@/components/ui/Sheet";
 import { overlayPriority } from "@/components/ui/overlay-context";
 import { RichContent } from "@/features/content/RichContent";
 import { QuestContent } from "@/features/media/QuestContent";
+import { QuestAnswerForm } from "@/features/quest/QuestAnswerForm";
 import {
-  QuestAnswerForm,
+  QuestCardChrome,
   QuestPenaltyNotice,
-} from "@/features/quest/QuestAnswerForm";
-import { AnswerFeedback } from "@/features/quest/AnswerFeedback";
+} from "@/features/quest/QuestPenaltyNotice";
+import {
+  AnswerFeedback,
+  QuestAvailabilityNotice,
+} from "@/features/quest/AnswerFeedback";
 import { MinigameLauncher } from "@/features/minigame/MinigameLauncher";
 import { MinigameRecord } from "@/features/minigame/MinigameRecord";
 import type { QuestCardProps } from "@/features/quest/quest-card.types";
@@ -25,7 +28,6 @@ export function DesktopQuestCard(props: QuestCardProps) {
     availability,
     feedback,
     feedbackTone,
-    feedbackKey,
     feedbackAutoDismiss,
     isPermanentlyLocked,
     isTemporarilyLocked,
@@ -40,6 +42,11 @@ export function DesktopQuestCard(props: QuestCardProps) {
     .filter((hint): hint is string => Boolean(hint));
   const hasHints = hints.length > 0;
   const hintOpen = hasHints && hintOpenForQuestId === activeQuest.id;
+  const lockState = isPermanentlyLocked
+    ? "locked"
+    : isTemporarilyLocked
+      ? "cooldown"
+      : undefined;
 
   return (
     <div className="desktop-question-column">
@@ -47,7 +54,7 @@ export function DesktopQuestCard(props: QuestCardProps) {
         ref={questCardRef}
         className="quest-card desktop-question"
         data-answer-state={activeAttempt.status}
-        data-feedback-tone={feedback ? feedbackTone : undefined}
+        data-lock-state={lockState}
         tabIndex={-1}
         aria-label={uiCopy.desktopQuestCard.questionNumber(
           activeQuestionNumber,
@@ -80,6 +87,13 @@ export function DesktopQuestCard(props: QuestCardProps) {
               </button>
             )}
           </div>
+          {lockState && (
+            <QuestPenaltyNotice
+              lockState={lockState}
+              penaltyEndsAt={activeAttempt.penaltyEndsAt}
+              now={now}
+            />
+          )}
           {activeQuest.title && <h1>{activeQuest.title}</h1>}
           <QuestContent
             items={activeQuest.content}
@@ -88,26 +102,10 @@ export function DesktopQuestCard(props: QuestCardProps) {
             onOpenImages={props.openImages}
             onOpenVideo={props.openVideo}
           />
-          {availability.status !== "available" && (
-            <div className="availability-notice" role="status">
-              {availability.status === "not-started"
-                ? uiCopy.desktopQuestCard.startsAt(
-                    new Date(availability.startsAt).toLocaleString(),
-                  )
-                : uiCopy.desktopQuestCard.endedAt(
-                    new Date(availability.endedAt).toLocaleString(),
-                  )}
-            </div>
-          )}
-          <QuestPenaltyNotice
-            isPermanentlyLocked={isPermanentlyLocked}
-            isTemporarilyLocked={isTemporarilyLocked}
-            penaltyEndsAt={activeAttempt.penaltyEndsAt}
-            now={now}
-          />
+          <QuestAvailabilityNotice availability={availability} />
           {feedback && (
             <AnswerFeedback
-              key={`${feedback}-${feedbackKey ?? 0}`}
+              key={feedback}
               message={feedback}
               tone={feedbackTone}
               autoDismiss={feedbackAutoDismiss}
@@ -120,10 +118,6 @@ export function DesktopQuestCard(props: QuestCardProps) {
             />
           )}
         </div>
-
-        {feedback && feedbackTone !== "neutral" && (
-          <EnergyBurst tone={feedbackTone} />
-        )}
 
         {hasHints && (
           <Sheet
@@ -148,19 +142,14 @@ export function DesktopQuestCard(props: QuestCardProps) {
           </Sheet>
         )}
 
-        <div className="quest-card-chrome" aria-hidden="true">
-          <i />
-          <i />
-          <i />
-          <i />
-        </div>
+        <QuestCardChrome lockState={lockState} />
       </article>
 
       {activeQuest.kind === "minigame" ? (
         <MinigameLauncher {...props} dockClassName="quest-inline-dock" />
       ) : (
         <div className="quest-inline-dock">
-          <QuestAnswerForm {...props} hidePenalty />
+          <QuestAnswerForm {...props} />
         </div>
       )}
     </div>

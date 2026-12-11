@@ -9,7 +9,7 @@ import { NativeVideo } from "@/features/media/NativeVideo";
 
 export type MediaViewerState =
   | { type: "images"; urls: readonly string[]; index: number }
-  | { type: "video"; url: string; poster?: string }
+  | { type: "video"; url: string; poster?: string; clueId?: string }
   | null;
 
 interface MediaViewerProps {
@@ -135,6 +135,7 @@ export function MediaViewer({
         </>
       ) : (
         <NativeVideo
+          key={state.clueId ?? state.url}
           src={state.url}
           poster={state.poster}
           controls

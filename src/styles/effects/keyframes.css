@@ -33,6 +33,13 @@
   }
 }
 
+@keyframes quest-float-enter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
 @keyframes ui-overlay-enter {
   from {
     opacity: 0;
@@ -174,37 +181,27 @@
 @keyframes feedback-enter {
   from {
     opacity: 0;
-    transform: translate3d(0, 12px, 0) scale(0.985);
+    transform: translateY(6px);
   }
 }
 
 @keyframes feedback-shake {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-  28% {
-    transform: translate3d(-6px, 0, 0);
-  }
-  52% {
-    transform: translate3d(4px, 0, 0);
-  }
-  76% {
-    transform: translate3d(-2px, 0, 0);
-  }
-}
-
-@keyframes energy-particle {
   0% {
     opacity: 0;
-    transform: translate3d(0, 0, 0) scale(0.2);
+    transform: translateX(0);
   }
-  18% {
+  28% {
+    transform: translateX(-4px);
+  }
+  52% {
     opacity: 1;
+    transform: translateX(2px);
+  }
+  76% {
+    transform: translateX(-1px);
   }
   100% {
-    opacity: 0;
-    transform: translate3d(var(--burst-x), var(--burst-y), 0) scale(0.1);
+    transform: translateX(0);
   }
 }
 
@@ -486,62 +483,6 @@
   }
 }
 
-@keyframes feedback-ring {
-  0% {
-    opacity: 0;
-    transform: translate3d(-50%, -50%, 0) scale(0.2);
-  }
-  24% {
-    opacity: 0.72;
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(-50%, -50%, 0) scale(18);
-  }
-}
-
-@keyframes quest-success-impact {
-  0% {
-    transform: scale(1);
-  }
-  36% {
-    transform: scale(1.012);
-  }
-  100% {
-    transform: scale(1);
-  }
-}
-
-@keyframes quest-danger-impact {
-  0%,
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-  28% {
-    transform: translate3d(-7px, 0, 0) rotate(-0.12deg);
-  }
-  52% {
-    transform: translate3d(5px, 0, 0) rotate(0.08deg);
-  }
-  76% {
-    transform: translate3d(-2px, 0, 0);
-  }
-}
-
-@keyframes energy-ring {
-  0% {
-    opacity: 0;
-    transform: translate3d(-50%, -50%, 0) scale(0.2);
-  }
-  22% {
-    opacity: 0.82;
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(-50%, -50%, 0) scale(24);
-  }
-}
-
 @keyframes rank-rays {
   to {
     transform: rotate(360deg) scale(1.04);
@@ -602,9 +543,8 @@
   }
 }
 
-@keyframes feedback-lifeline {
+@keyframes lifeline-drain {
   to {
-    opacity: 0.3;
     transform: scaleX(0);
   }
 }

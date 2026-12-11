@@ -34,6 +34,11 @@ test("single assignment settles on the server and survives reload", async ({
   await expect(
     page.getByText("全部题目已经完成。", { exact: true }),
   ).toBeVisible();
+  const feedback = page.locator(".quest-card").getByRole("status");
+  await expect(feedback).toHaveAttribute("aria-live", "polite");
+  await expect(feedback).toHaveAttribute("aria-atomic", "true");
+  await expect(feedback.locator(".sr-only")).toHaveText("验证通过");
+  await expect(feedback.locator(".feedback__lifeline")).toHaveCount(0);
   await expect(
     page.getByRole("dialog", { name: "组合谜题全部破解" }),
   ).toHaveCount(0);
@@ -79,8 +84,77 @@ test("incorrect choice displays the server cooldown", async ({ page }) => {
   await expect(page.locator(".choice-dock-popover")).toHaveCount(0);
   await expect(page.locator(".choice-dock-trigger")).toContainText("月亮");
   await page.getByRole("button", { name: "提交答案" }).click();
-  await expect(page.getByRole("timer")).toBeVisible();
+  const timer = page.locator(".quest-card").getByRole("timer");
+  await expect(timer).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".quest-card")).toHaveAttribute(
+    "data-lock-state",
+    "cooldown",
+  );
+  await expect(page.locator(".quest-meta + .penalty-state")).toHaveCount(1);
+  await expect(timer).toHaveText(/距离再次尝试还有 \d{2}:\d{2}/);
+  await expect(timer).toHaveCSS("font-variant-numeric", "tabular-nums");
+  await expect(timer.locator(".feedback__emblem")).toHaveAttribute(
+    "aria-hidden",
+    "true",
+  );
   await expect(page.getByRole("button", { name: "提交答案" })).toBeDisabled();
+});
+
+test("a wrong answer without a penalty has a transient viewport announcement", async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await mockStarwardApi(page, { incorrectPenalty: "none" });
+  await enterGame(page);
+  await page.getByPlaceholder("输入你的答案").fill("流星");
+  await page.getByRole("button", { name: "提交答案" }).click();
+
+  const card = page.locator(".quest-card");
+  const feedback = page.locator(".quest-notice");
+  const capsule = feedback.locator(".quest-notice__capsule");
+  await expect(feedback.locator(".quest-notice__message")).toHaveText(
+    "答案不正确，可以继续尝试。",
+  );
+  await expect(feedback).toHaveAttribute("aria-live", "assertive");
+  await expect(feedback).toHaveAttribute("aria-atomic", "true");
+  await expect(feedback.locator(".sr-only")).toHaveText("验证未通过");
+  await expect(capsule).toBeInViewport({ ratio: 1 });
+  await expect(capsule).toHaveCSS("border-top-width", "1px");
+  await expect(capsule).toHaveCSS("animation-name", "none");
+  await expect(feedback.locator(".quest-notice__lifeline")).toHaveCSS(
+    "animation-name",
+    "none",
+  );
+  await expect(card.getByRole("status")).toHaveCount(0);
+  await expect(card.getByRole("timer")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "提交答案" })).toBeEnabled();
+  await expect(capsule).toHaveCount(0);
+});
+
+test("permanent locks retain their timer semantics and disable submissions", async ({
+  page,
+}) => {
+  await mockStarwardApi(page, { incorrectPenalty: "locked" });
+  await enterGame(page);
+  await page.getByPlaceholder("输入你的答案").fill("流星");
+  await page.getByRole("button", { name: "提交答案" }).click();
+
+  const card = page.locator(".quest-card");
+  const timer = card.getByRole("timer");
+  await expect(timer).toHaveText("此题已永久锁定");
+  await expect(card).toHaveAttribute("data-lock-state", "locked");
+  await expect(card.locator(".quest-meta + .penalty-state")).toHaveCount(1);
+  await expect(timer).toHaveAttribute("data-tone", "danger");
+  await expect(timer.locator(".feedback__emblem")).toHaveAttribute(
+    "aria-hidden",
+    "true",
+  );
+  await expect(page.getByRole("button", { name: "提交答案" })).toBeDisabled();
+  await expect(card.getByRole("status")).toHaveCount(0);
+  await expect(timer).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("button", { name: /返回题卡顶部/ })).toHaveCount(
+    0,
+  );
 });
 
 test("new players must change password; logout removes access to private pages", async ({
@@ -104,7 +178,7 @@ test("new players must change password; logout removes access to private pages",
   await expect(page.getByText("星辰之门", { exact: true })).toHaveCount(0);
 });
 
-test("empty text, whitespace and unselected choices use the timed danger alert without an API attempt", async ({
+test("empty text, whitespace and unselected choices use the timed danger toast without an API attempt", async ({
   page,
 }) => {
   await mockStarwardApi(page);
@@ -117,9 +191,16 @@ test("empty text, whitespace and unselected choices use the timed danger alert w
   if (await guide.isVisible()) await guide.click();
   const submit = page.getByRole("button", { name: "提交答案" });
   await submit.click();
-  const hint = page.locator(".quest-card .feedback");
+  const hint = page.locator(".quest-notice");
   await expect(hint).toContainText("请先输入或选择答案。");
   await expect(hint).toHaveAttribute("data-tone", "danger");
+  await expect(hint).toHaveAttribute("role", "status");
+  await expect(hint).toHaveAttribute("aria-live", "assertive");
+  await expect(hint.locator(".sr-only")).toHaveText("验证未通过");
+  await expect(hint.locator(".quest-notice__lifeline")).toHaveAttribute(
+    "aria-hidden",
+    "true",
+  );
   await expect(page.getByPlaceholder("输入你的答案")).not.toHaveAttribute(
     "required",
   );
@@ -268,6 +349,10 @@ test("an unread letter survives a failed receipt and a confirmed receipt survive
   await expect(modal).toBeVisible({ timeout: 10000 });
   await modal.getByRole("button", { name: "收到消息", exact: true }).click();
   await expect(modal.getByText("通知已读状态保存失败，请重试。")).toBeVisible();
+  const receiptError = modal.locator("p.feedback[data-tone='danger']");
+  await expect(receiptError).toHaveAttribute("role", "status");
+  await expect(receiptError).toHaveCSS("font-size", "14px");
+  await expect(receiptError).toHaveCSS("background-image", /linear-gradient/);
   expect(accepted).toBe(0);
   await expect(page.getByText("来信已全部读完", { exact: true })).toHaveCount(
     0,

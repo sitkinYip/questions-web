@@ -354,7 +354,6 @@
   .quest-desktop .quest-card,
   .quest-desktop .quest-nav,
   .quest-desktop .session-header,
-  .quest-desktop .feedback,
   .desktop-clues__index button[data-attention="true"] {
     animation: none;
   }

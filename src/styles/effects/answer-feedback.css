@@ -1,177 +1,108 @@
+.feedback,
 .penalty-state,
-.feedback {
-  margin: 14px 0 0;
-}
+.availability-notice {
+  --feedback-accent: var(--color-accent);
+  --feedback-glow: var(--glow-accent);
+  --feedback-orb: var(--color-accent-soft);
+  --feedback-start: var(--color-feedback-accent-start);
+  --feedback-end: var(--color-feedback-accent-end);
 
-/* 极简极光玻璃行内反馈条 */
-.feedback {
   position: relative;
   min-height: 44px;
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 10px 14px;
+  margin: 14px 0 0;
+  padding: 10px 14px 10px 21px;
   overflow: hidden;
-  color: var(--color-accent-text);
-  background: var(--color-accent-faint);
-  border: 1px solid var(--color-accent-border);
+  color: var(--color-text-strong);
+  background: linear-gradient(
+    90deg,
+    var(--feedback-start) 0%,
+    var(--feedback-end) 76%,
+    transparent 100%
+  );
   border-radius: var(--radius-control);
-  animation: feedback-enter 360ms var(--motion-spring) both;
+  font: 500 14px / 1.5 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+:is(.feedback, .penalty-state, .availability-notice)::before {
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 8px;
+  width: 3px;
+  border-radius: var(--radius-round);
+  background: var(--feedback-accent);
+  box-shadow: 0 0 12px var(--feedback-glow);
+  content: "";
 }
 
 .feedback__emblem {
-  position: relative;
-  width: 24px;
-  height: 24px;
-  flex-shrink: 0;
+  width: 26px;
+  height: 26px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: currentColor;
-}
-
-.feedback__emblem svg {
-  width: 18px;
-  height: 18px;
-}
-
-.feedback__emblem i,
-.energy-burst i:nth-child(n + 9) {
-  display: none;
+  flex-shrink: 0;
+  border-radius: var(--radius-round);
+  background: var(--feedback-orb);
+  color: var(--feedback-accent);
 }
 
 .feedback__content {
   min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 8px;
-}
-
-.feedback__content strong {
-  color: currentColor;
-  font: 600 12px / 1.3 var(--font-ui);
-}
-
-.feedback__content > span {
-  color: var(--color-text);
-  font-size: 13px;
-  line-height: 1.5;
   text-wrap: pretty;
 }
 
 .feedback__lifeline {
   position: absolute;
-  right: 0;
+  right: 14px;
   bottom: 0;
-  left: 0;
+  left: 14px;
   height: 2px;
-  background: currentColor;
+  border-radius: var(--radius-round);
+  background: var(--feedback-accent);
+  opacity: 0.72;
   transform-origin: left center;
-  animation: feedback-lifeline 3s linear both;
+  animation: lifeline-drain 3s linear both;
 }
 
 .feedback[data-tone="success"] {
-  color: var(--color-success);
-  background: var(--color-success-surface);
-  border-color: var(--color-success-border);
-}
-
-.quest-card[data-feedback-tone="success"] {
-  animation: quest-success-impact 620ms var(--motion-impact) both;
+  --feedback-accent: var(--color-success);
+  --feedback-glow: var(--glow-success);
+  --feedback-orb: var(--color-success-surface);
+  --feedback-start: var(--color-feedback-success-start);
+  --feedback-end: var(--color-feedback-success-end);
+  animation: feedback-enter 260ms var(--motion-spring) both;
 }
 
 .feedback[data-tone="danger"] {
-  color: var(--color-danger-strong);
-  background: var(--color-danger-surface);
-  border-color: var(--color-danger-border);
-  animation: feedback-enter 320ms var(--motion-spring) both;
+  --feedback-accent: var(--color-danger);
+  --feedback-glow: var(--glow-danger);
+  --feedback-orb: var(--color-danger-surface);
+  --feedback-start: var(--color-feedback-danger-start);
+  --feedback-end: var(--color-feedback-danger-end);
 }
 
-.quest-card[data-feedback-tone="danger"] {
-  animation: quest-danger-impact 420ms var(--motion-spring) both;
+.penalty-state {
+  --feedback-start: var(--color-frost-veil);
+  --feedback-glow: var(--glow-frost);
+  margin-top: 8px;
 }
 
-.energy-burst {
-  position: absolute;
-  z-index: 4;
-  top: 50%;
-  left: 50%;
-  width: 1px;
-  height: 1px;
-  pointer-events: none;
+.penalty-state[data-tone="danger"] {
+  --feedback-accent: var(--color-danger);
+  --feedback-glow: var(--glow-seal);
+  --feedback-orb: var(--color-danger-surface);
+  --feedback-start: var(--color-seal-rose);
+  --feedback-end: color-mix(in srgb, var(--color-seal-aurora) 55%, transparent);
 }
 
-.energy-burst::before,
-.energy-burst::after {
-  position: absolute;
-  inset: 0;
-  content: "";
-  border: 1px solid currentColor;
-  border-radius: 50%;
-  opacity: 0;
-  transform: translate3d(-50%, -50%, 0) scale(0.2);
-  animation: energy-ring 920ms var(--motion-impact) both;
-}
-
-.energy-burst::after {
-  animation-delay: 110ms;
-}
-
-.energy-burst--success {
-  color: var(--color-accent-strong);
-}
-
-.energy-burst--danger {
-  color: var(--color-danger);
-}
-
-.energy-burst i {
-  --burst-x: 160px;
-  --burst-y: -120px;
-  position: absolute;
-  width: 4px;
-  height: 4px;
-  background: currentColor;
-  border-radius: 50%;
-  box-shadow: 0 0 14px currentColor;
-  animation: energy-particle 860ms var(--motion-ios) both;
-}
-
-.energy-burst i:nth-child(2) {
-  --burst-x: 102px;
-  --burst-y: -178px;
-  animation-delay: 30ms;
-}
-.energy-burst i:nth-child(3) {
-  --burst-x: -54px;
-  --burst-y: -160px;
-  animation-delay: 60ms;
-}
-.energy-burst i:nth-child(4) {
-  --burst-x: -164px;
-  --burst-y: -82px;
-  animation-delay: 20ms;
-}
-.energy-burst i:nth-child(5) {
-  --burst-x: -190px;
-  --burst-y: 48px;
-  animation-delay: 70ms;
-}
-.energy-burst i:nth-child(6) {
-  --burst-x: -110px;
-  --burst-y: 142px;
-  animation-delay: 90ms;
-}
-.energy-burst i:nth-child(7) {
-  --burst-x: 32px;
-  --burst-y: 168px;
-  animation-delay: 40ms;
-}
-.energy-burst i:nth-child(8) {
-  --burst-x: 158px;
-  --burst-y: 106px;
-  animation-delay: 110ms;
+.feedback[data-tone="danger"]:has(> .feedback__lifeline) {
+  animation: feedback-shake 300ms var(--motion-ios) both;
 }
 
 .choice-list {
@@ -613,10 +544,6 @@
   }
 }
 
-:root[data-theme="light"] .feedback[data-tone="danger"] {
-  color: var(--color-danger);
-}
-
 @media (pointer: coarse) {
   button:not(.quest-star-node):not(.quest-clue-btn):not(
       .session-header__back
@@ -638,11 +565,9 @@
   .completion-backdrop::before,
   .completion-backdrop::after,
   .choice-dock-popover,
-  .quest-card[data-feedback-tone="success"],
-  .quest-card[data-feedback-tone="danger"],
-  .feedback__lifeline,
-  .energy-burst::before,
-  .energy-burst::after {
+  .feedback[data-tone="success"],
+  .feedback[data-tone="danger"]:has(> .feedback__lifeline),
+  .feedback__lifeline {
     animation: none;
   }
 }
