@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
   classifySafeUrl,
+  legacyPreviewPlainText,
   parseLegacyContent,
+  parseLegacyPreview,
   withSafeQuery,
 } from "@/domain/content/parser";
 
@@ -72,5 +74,63 @@ describe("legacy content parser", () => {
         "((仍可阅读||javascript:alert(1))){{javascript:alert(1)}}<<data:text/html,bad>>",
       ),
     ).toEqual([{ type: "text", content: "仍可阅读" }]);
+  });
+
+  it("parses multiline star letter preview spans with highlights and stripped media", () => {
+    const spans = parseLegacyPreview(
+      "{{/cover.png}}\n[[似乎很重要]]\r\n\r\n请到达((目的地||https://example.com))取出柜子的东西后再看<<https://video.example/a.mp4>>",
+      { preserveLineBreaks: true },
+    );
+    expect(spans).toEqual([
+      { text: "似乎很重要", highlight: true },
+      { text: "\n请到达目的地取出柜子的东西后再看", highlight: false },
+    ]);
+    expect(legacyPreviewPlainText(spans)).toBe(
+      "似乎很重要\n请到达目的地取出柜子的东西后再看",
+    );
+  });
+
+  it("splits multiline highlights cleanly and drops whitespace-only highlights", () => {
+    expect(
+      parseLegacyPreview("[[第一行\n第二行]]\n前[[   ]]后{{/img.png}}尾", {
+        preserveLineBreaks: true,
+      }),
+    ).toEqual([
+      { text: "第一行", highlight: true },
+      { text: "\n", highlight: false },
+      { text: "第二行", highlight: true },
+      { text: "\n前 后 尾", highlight: false },
+    ]);
+  });
+
+  it("collapses journey notification previews to inline highlighted spans with safe length truncation", () => {
+    const spans = parseLegacyPreview(
+      "信件\r\n[[关键]]((查看||/profile)){{/photo.png}}<<https://media.example/reply.mp4||/cover.png>> 后续",
+      { preserveLineBreaks: false, maxLength: 160 },
+    );
+    expect(spans).toEqual([
+      { text: "信件 ", highlight: false },
+      { text: "关键", highlight: true },
+      { text: "查看 后续", highlight: false },
+    ]);
+    expect(legacyPreviewPlainText(spans)).toBe("信件 关键查看 后续");
+
+    // 仅媒体返回空数组，便于业务层回退占位提示
+    expect(parseLegacyPreview("{{/photo.png}}", { maxLength: 160 })).toEqual(
+      [],
+    );
+
+    // 长度截断不切碎代理对且清理尾部空白
+    const truncated = parseLegacyPreview("甲乙 [[🌟星光]]", {
+      preserveLineBreaks: false,
+      maxLength: 4,
+    });
+    expect(truncated).toEqual([{ text: "甲乙", highlight: false }]);
+
+    const emojiBoundary = parseLegacyPreview("甲[[🌟星光]]", {
+      preserveLineBreaks: false,
+      maxLength: 2,
+    });
+    expect(emojiBoundary).toEqual([{ text: "甲", highlight: false }]);
   });
 });

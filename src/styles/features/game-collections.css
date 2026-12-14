@@ -427,6 +427,13 @@
   color: var(--color-text-muted);
 }
 
+.mailbox-row__summary mark {
+  padding: 0 0.16em;
+  border-radius: 4px;
+  color: var(--color-highlight-text);
+  background: var(--color-highlight-surface);
+}
+
 .mailbox-row__icon {
   display: grid;
   place-items: center;

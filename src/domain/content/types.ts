@@ -10,3 +10,8 @@ export type ContentSegment =
   | { type: "image"; url: string }
   | { type: "video"; url: string; poster?: string }
   | { type: "break" };
+
+export interface RichTextPreviewSpan {
+  readonly text: string;
+  readonly highlight: boolean;
+}

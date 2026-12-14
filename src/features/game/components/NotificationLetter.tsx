@@ -11,7 +11,8 @@ import {
   MediaViewer,
   type MediaViewerState,
 } from "@/features/media/MediaViewer";
-import { parseLegacyContent } from "@/domain/content/parser";
+import { parseLegacyPreview } from "@/domain/content/parser";
+import { RichTextPreview } from "@/features/content/RichTextPreview";
 
 export function NotificationLetter({
   note,
@@ -54,12 +55,10 @@ export function NotificationLetterView({
 }) {
   const [open, setOpen] = useState(defaultOpen);
   const [media, setMedia] = useState<MediaViewerState>(null);
-  const summary = parseLegacyContent(note.content)
-    .map((segment) => ("content" in segment ? segment.content : " "))
-    .join("")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 160);
+  const summarySpans = parseLegacyPreview(note.content, {
+    preserveLineBreaks: false,
+    maxLength: 160,
+  });
   async function accept() {
     if (pending) return;
     try {
@@ -75,7 +74,13 @@ export function NotificationLetterView({
         title={
           note.title || note.popupTitle || uiCopy.notificationLetter.newLetter
         }
-        summary={summary || uiCopy.mailbox.media}
+        summary={
+          summarySpans.length > 0 ? (
+            <RichTextPreview spans={summarySpans} />
+          ) : (
+            uiCopy.mailbox.media
+          )
+        }
         meta={
           <>
             <span>

@@ -17,7 +17,7 @@ export function MailboxRow({
   onRead,
 }: {
   title: string;
-  summary: string;
+  summary?: ReactNode;
   meta: ReactNode;
   icon: ReactNode;
   unread?: boolean;

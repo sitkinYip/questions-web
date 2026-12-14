@@ -552,3 +552,75 @@ test("a newly received letter updates the bottom badge and its toast opens the i
   ).toHaveAttribute("data-read", "false");
   expect(receipts).toBe(0);
 });
+
+test("mailbox list summaries render rich highlights without leaking raw markers", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const { assignment } = await mockStarwardApi(page, { completed: true });
+  assignment.clues = [
+    {
+      id: "mystery-letter",
+      source: "session",
+      definitionId: "mystery-letter",
+      trigger: "session_completed",
+      question: "",
+      sessionLevel: "",
+      kind: "letter",
+      position: 0,
+      narrative: "letter1",
+      autoPlay: false,
+      content: {
+        title: "神秘来信",
+        text: "[[似乎很重要]]\n请到达((目的地||https://example.com))取出柜子的东西后再看{{/pic.png}}",
+        url: "",
+        imageUrls: [],
+        buttonText: "打开",
+      },
+      unlockedAt: new Date().toISOString(),
+    },
+  ];
+  await page.route("**/api/questions/v1/notifications", (route) =>
+    fulfillJson(route, {
+      items: [
+        {
+          ...makeNotifications()[0],
+          id: "rich-journey-note",
+          title: "旅途重要提醒",
+          content:
+            "出发前请留意\n[[星门开启时间]] ((查看攻略||/profile)) {{/map.png}}",
+        },
+      ],
+    }),
+  );
+
+  await login(page, "/notifications");
+
+  const journeyRow = page
+    .locator(".mailbox-row")
+    .filter({ hasText: "旅途重要提醒" });
+  const journeySummary = journeyRow.locator(".mailbox-row__summary");
+  await expect(journeySummary).toBeVisible();
+  await expect(journeySummary.locator("mark")).toHaveText("星门开启时间");
+  await expect(journeySummary).toContainText(
+    "出发前请留意 星门开启时间 查看攻略",
+  );
+  await expect(journeySummary).not.toContainText("[[");
+  await expect(journeySummary.locator("a, img, video")).toHaveCount(0);
+
+  await page.getByRole("tab", { name: "星海信笺", exact: true }).click();
+  const starRow = page.locator(".mailbox-row").filter({ hasText: "神秘来信" });
+  const starSummary = starRow.locator(".mailbox-row__summary");
+  await expect(starSummary).toBeVisible();
+  const starMark = starSummary.locator("mark");
+  await expect(starMark).toHaveText("似乎很重要");
+  await expect(starSummary.locator("br")).toHaveCount(1);
+  await expect(starSummary).toContainText("请到达目的地取出柜子的东西后再看");
+  await expect(starSummary).not.toContainText("[[");
+  await expect(starSummary.locator("a, img, video")).toHaveCount(0);
+  const markBg = await starMark.evaluate(
+    (node) => getComputedStyle(node).backgroundColor,
+  );
+  expect(markBg).not.toBe("rgba(0, 0, 0, 0)");
+});
