@@ -99,6 +99,23 @@
   --color-reward-border: rgba(227, 194, 122, 0.48);
   --color-reward-glow: rgba(227, 194, 122, 0.28);
 
+  /* 小游戏星冕通关印记 */
+  --color-minigame-record-base: rgba(15, 24, 41, 0.9);
+  --color-minigame-record-solid: #182336;
+  --color-minigame-gold-veil: rgba(218, 168, 83, 0.23);
+  --color-minigame-jade-veil: rgba(92, 200, 172, 0.16);
+  --color-minigame-ice-veil: rgba(108, 161, 242, 0.21);
+  --color-minigame-sky: rgba(226, 196, 138, 0.32);
+  --color-minigame-title-glow: rgba(227, 194, 122, 0.25);
+  --color-minigame-medal-core: #5c4b35;
+  --color-minigame-medal-edge: #1d293d;
+  --color-minigame-seal: #18433e;
+  --color-minigame-status-text: #a6ead9;
+  --color-minigame-metric-base: rgba(8, 15, 27, 0.38);
+  --color-minigame-metric-solid: #101a2b;
+  --color-minigame-metric-label: #a9bbd1;
+  --color-minigame-card-edge: rgba(224, 190, 124, 0.32);
+
   /* 边框与玻璃高光 */
   --color-border: rgba(176, 206, 255, 0.14);
   --color-border-strong: rgba(176, 206, 255, 0.22);
@@ -256,6 +273,23 @@
   --color-reward-soft: rgba(181, 131, 42, 0.1);
   --color-reward-border: rgba(181, 131, 42, 0.42);
   --color-reward-glow: rgba(181, 131, 42, 0.22);
+
+  /* 小游戏星冕通关印记 */
+  --color-minigame-record-base: rgba(255, 253, 247, 0.88);
+  --color-minigame-record-solid: #fff8e8;
+  --color-minigame-gold-veil: rgba(249, 209, 128, 0.46);
+  --color-minigame-jade-veil: rgba(152, 226, 203, 0.28);
+  --color-minigame-ice-veil: rgba(156, 197, 246, 0.46);
+  --color-minigame-sky: rgba(141, 108, 53, 0.32);
+  --color-minigame-title-glow: transparent;
+  --color-minigame-medal-core: #fff7df;
+  --color-minigame-medal-edge: #e8ecf1;
+  --color-minigame-seal: #dbf4e9;
+  --color-minigame-status-text: #165e4e;
+  --color-minigame-metric-base: rgba(255, 255, 255, 0.43);
+  --color-minigame-metric-solid: #fffefa;
+  --color-minigame-metric-label: #485873;
+  --color-minigame-card-edge: rgba(176, 128, 55, 0.31);
 
   /* 边框与玻璃高光 */
   --color-border: rgba(30, 64, 138, 0.09);

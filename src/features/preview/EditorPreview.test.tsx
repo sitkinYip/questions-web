@@ -5,6 +5,7 @@ import {
   fireEvent,
   render,
   screen,
+  within,
 } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import { EditorPreview } from "./EditorPreview";
@@ -314,9 +315,9 @@ it("题目预览显示小游戏挑战、冷却和战绩，不载入游戏或写�
     screen.getByRole("button", { name: copy.cooldown(12) }),
   ).toBeDisabled();
   send({ ...message, revision: 3, state: "completed", draft });
-  expect(
-    screen.getByText(`${copy.completed} · ${copy.previewPassed}`),
-  ).toBeVisible();
+  const card = within(screen.getByRole("article", { name: "第 1 题" }));
+  expect(card.getByText(copy.completed)).toBeVisible();
+  expect(card.getByRole("heading", { name: copy.previewPassed })).toBeVisible();
   expect(screen.getByRole("button", { name: copy.replay })).toBeEnabled();
   expect(document.querySelector("iframe")).toBeNull();
   expect(fetch).not.toHaveBeenCalled();
@@ -347,8 +348,24 @@ it("场次预览可本地模拟小游戏冷却和通关", () => {
     screen.getByRole("button", { name: copy.cooldown(12) }),
   ).toBeDisabled();
   fireEvent.click(screen.getByRole("button", { name: "模拟答对" }));
-  expect(document.querySelector(".minigame-record")).toHaveTextContent(
-    copy.previewPassed,
+  const record = document.querySelector<HTMLElement>(
+    ".quest-card .minigame-record",
   );
+  expect(record).toBeInTheDocument();
+  const result = within(record!);
+  expect(result.getByText(copy.completed)).toBeVisible();
+  expect(
+    result.getByText(copy.previewPassed, { selector: "h2" }),
+  ).toBeVisible();
+  const [score, duration] = result.getAllByRole("definition", { hidden: true });
+  expect(result.getByText(copy.scoreLabel)).toBeVisible();
+  expect(result.getByText(copy.durationLabel)).toBeVisible();
+  expect(score).toHaveTextContent(
+    copy.score(level.question.minigame?.minScore ?? 90),
+  );
+  expect(duration).toHaveTextContent(copy.duration("18.5"));
+  expect(
+    document.querySelector(".quest-input-dock .minigame-record"),
+  ).toBeNull();
   expect(fetch).not.toHaveBeenCalled();
 });

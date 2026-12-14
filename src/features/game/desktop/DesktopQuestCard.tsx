@@ -95,6 +95,12 @@ export function DesktopQuestCard(props: QuestCardProps) {
             />
           )}
           {activeQuest.title && <h1>{activeQuest.title}</h1>}
+          {activeQuest.kind === "minigame" && (
+            <MinigameRecord
+              activeQuest={activeQuest}
+              activeAttempt={activeAttempt}
+            />
+          )}
           <QuestContent
             items={activeQuest.content}
             fallback={activeQuest.prompt}
@@ -109,12 +115,6 @@ export function DesktopQuestCard(props: QuestCardProps) {
               message={feedback}
               tone={feedbackTone}
               autoDismiss={feedbackAutoDismiss}
-            />
-          )}
-          {activeQuest.kind === "minigame" && (
-            <MinigameRecord
-              activeQuest={activeQuest}
-              activeAttempt={activeAttempt}
             />
           )}
         </div>

@@ -108,14 +108,19 @@ const common = {
   versionSecretTitle: "星图档案",
 };
 
+const minigameUnits = { scoreUnit: "分", durationUnit: "秒" };
+
 export const uiCopy = {
   minigame: {
     startChallenge: "开始挑战",
     starting: "正在启动…",
     replay: "再次体验",
     completed: "已通关",
-    score: (score: number) => `${score} 分`,
-    duration: (seconds: string) => `${seconds} 秒`,
+    scoreLabel: "得分",
+    durationLabel: "用时",
+    ...minigameUnits,
+    score: (score: number) => `${score} ${minigameUnits.scoreUnit}`,
+    duration: (seconds: string) => `${seconds} ${minigameUnits.durationUnit}`,
     cooldown: (seconds: number) => `${seconds} 秒后可挑战`,
     label: "小游戏",
     loading: "正在载入小游戏…",

@@ -597,27 +597,9 @@
   }
 }
 
-.minigame-record,
 .minigame-unavailable {
   margin-block: var(--space-4) 0;
   color: var(--color-text-muted);
   font-size: 14px;
   line-height: 1.5;
-}
-
-.minigame-record {
-  display: grid;
-  gap: var(--space-1);
-  overflow-wrap: anywhere;
-  font-variant-numeric: tabular-nums;
-}
-
-.minigame-record strong {
-  color: var(--color-text-strong);
-}
-
-.minigame-record svg {
-  margin-inline-end: var(--space-2);
-  color: var(--color-success);
-  vertical-align: -0.12em;
 }

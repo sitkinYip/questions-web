@@ -232,10 +232,26 @@ for (const viewport of [
       await captureStage("经验结算");
       await page.keyboard.press("Escape");
       const record = reading.locator(".minigame-record");
-      await expect(record).toContainText(
-        `${copy.completed} · ${copy.previewPassed}`,
-      );
-      await expect(record).toContainText(copy.score(100));
+      await expect(
+        record.getByText(copy.completed, { exact: true }),
+      ).toBeVisible();
+      await expect(
+        record.getByRole("heading", { name: copy.previewPassed }),
+      ).toBeVisible();
+      await expect(
+        record.getByText(copy.scoreLabel, { exact: true }),
+      ).toBeVisible();
+      await expect(
+        record.getByText(copy.durationLabel, { exact: true }),
+      ).toBeVisible();
+      const metrics = record.getByRole("definition");
+      await expect(metrics.nth(0)).toHaveText(copy.score(100));
+      const durationMs = submissions.at(-1)?.minigame.durationMs;
+      expect(durationMs).toEqual(expect.any(Number));
+      const seconds = (durationMs! / 1000).toLocaleString("zh-CN", {
+        maximumFractionDigits: 1,
+      });
+      await expect(metrics.nth(1)).toHaveText(copy.duration(seconds));
       await expect(dock.locator(".minigame-record")).toHaveCount(0);
       await expect(buttons).toHaveCount(2);
       const replay = dock.getByRole("button", { name: copy.replay });

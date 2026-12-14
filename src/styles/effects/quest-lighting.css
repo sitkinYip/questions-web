@@ -180,6 +180,247 @@
   opacity: 0.56;
 }
 
+.quest-card[data-answer-state="completed"]:has(.minigame-record) {
+  border-color: var(--color-minigame-card-edge);
+  box-shadow:
+    0 20px 54px -8px var(--color-shadow),
+    0 -4px 24px -13px var(--color-reward-glow),
+    0 12px 30px -20px var(--glow-success),
+    inset 0 1px 0 var(--color-reward-highlight);
+  transition: none;
+}
+
+.quest-card[data-answer-state="completed"]:has(.minigame-record)
+  > .quest-card-chrome {
+  background: radial-gradient(
+    ellipse 60% 22px at 24% 0,
+    var(--glow-gold-soft),
+    transparent
+  );
+}
+
+.minigame-record {
+  position: relative;
+  isolation: isolate;
+  container-name: minigame-record;
+  container-type: inline-size;
+  overflow: hidden;
+  margin-block-start: var(--space-4);
+  padding: var(--space-3);
+  border: 1px solid var(--color-reward-border);
+  border-radius: var(--radius-control);
+  background:
+    radial-gradient(
+      ellipse 78% 112% at 0 0,
+      var(--color-minigame-gold-veil),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 70% 100% at 91% 110%,
+      var(--color-minigame-jade-veil),
+      transparent
+    ),
+    radial-gradient(
+      ellipse 72% 112% at 100% 88%,
+      var(--color-minigame-ice-veil),
+      transparent
+    ),
+    var(--color-minigame-record-base);
+  box-shadow:
+    0 6px 20px -10px var(--color-reward-glow),
+    inset 0 1px 0 var(--color-reward-highlight);
+  overflow-wrap: anywhere;
+}
+
+.minigame-record__sky {
+  position: absolute;
+  z-index: -1;
+  inset: -7px -13px auto auto;
+  width: min(59%, 216px);
+  color: var(--color-minigame-sky);
+  pointer-events: none;
+}
+
+.minigame-record__header {
+  display: grid;
+  grid-template-columns: var(--space-12) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.minigame-record__medal {
+  position: relative;
+  width: var(--space-12);
+  height: var(--space-12);
+  border-radius: var(--radius-round);
+  background: radial-gradient(
+    circle,
+    var(--color-reward-glow),
+    transparent 72%
+  );
+}
+
+.minigame-record__medal svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.minigame-record__orbit,
+.minigame-record__seal {
+  position: absolute;
+  inset: 0;
+}
+
+.minigame-record__heading {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+}
+
+.minigame-record__status {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 2px 7px;
+  border: 1px solid var(--color-success-border);
+  border-radius: var(--radius-round);
+  background: var(--color-success-surface);
+  color: var(--color-minigame-status-text);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.minigame-record__status svg {
+  flex-shrink: 0;
+}
+
+.minigame-record__title {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: 19px;
+  font-weight: 750;
+  line-height: 1.25;
+  text-shadow: 0 0 14px var(--color-minigame-title-glow);
+}
+
+.minigame-record__metrics {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  margin: 11px 0 0;
+  padding-block-start: 11px;
+  background: linear-gradient(90deg, var(--color-reward-border), transparent)
+    top / 100% 1px no-repeat;
+}
+
+.minigame-record__metric {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr);
+  align-items: center;
+  column-gap: var(--space-2);
+  padding: 7px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--color-minigame-metric-base);
+  box-shadow: inset 0 1px 0 var(--color-border);
+}
+
+.minigame-record__metric svg {
+  grid-row: span 2;
+  box-sizing: content-box;
+  padding: 6px;
+  border-radius: var(--radius-round);
+}
+
+.minigame-record__metric--score svg {
+  background: var(--color-reward-soft);
+  color: var(--color-celebration-gold-text);
+}
+
+.minigame-record__metric--duration svg {
+  background: var(--color-accent-soft);
+  color: var(--color-accent-text);
+}
+
+.minigame-record__metric dt,
+.minigame-record__metric dd span {
+  color: var(--color-minigame-metric-label);
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.minigame-record__metric dt {
+  line-height: 1.3;
+}
+
+.minigame-record__metric dd {
+  margin: 0;
+  color: var(--color-text-strong);
+  font-size: 21px;
+  font-weight: 730;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.15;
+}
+
+@container minigame-record (min-width: 240px) {
+  .minigame-record__metrics:has(> :nth-child(2)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .minigame-record__orbit {
+    animation: star-ring-orbit 18s linear infinite;
+  }
+
+  /* Motion Prompt 022 的单次暖金扫光，复用带 MIT 署名的关键帧。 */
+  .minigame-record::before {
+    position: absolute;
+    z-index: -1;
+    inset: -100% auto -100% 0;
+    width: 46%;
+    content: "";
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--color-sweep-gold-soft) 38%,
+      var(--color-sweep-gold) 52%,
+      transparent 72%
+    );
+    animation: mp-light-sweep 1.6s 240ms linear both;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .quest-card[data-answer-state="completed"]:has(.minigame-record),
+  .quest-card[data-answer-state="completed"]:has(.minigame-record)::before,
+  .quest-card[data-answer-state="completed"]:has(.minigame-record)
+    > .minigame-record {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .minigame-record {
+    background: var(--color-minigame-record-solid);
+    box-shadow: inset 0 1px 0 var(--color-reward-highlight);
+  }
+
+  .minigame-record::before {
+    display: none;
+  }
+
+  .minigame-record__status {
+    background: var(--color-minigame-seal);
+  }
+
+  .minigame-record__metric {
+    background: var(--color-minigame-metric-solid);
+  }
+}
+
 .choice-option {
   position: relative;
   isolation: isolate;

@@ -412,14 +412,30 @@ describe("玩家端小游戏题卡", () => {
         stats: null,
       };
       update();
+      const record = within(recordArea);
+      expect(await record.findByText(copy.completed)).toBeVisible();
       expect(
-        await within(recordArea).findByText(
-          `${copy.completed} · ${copy.previewPassed}`,
+        record.getByRole("heading", { name: copy.previewPassed }),
+      ).toBeVisible();
+      expect(record.getByText(copy.scoreLabel)).toBeVisible();
+      expect(record.getByText(copy.durationLabel)).toBeVisible();
+      const [score, duration] = record.getAllByRole("definition");
+      expect(score).toHaveTextContent(copy.score(90));
+      expect(duration).toHaveTextContent(copy.duration("18.5"));
+      expect(
+        document.querySelector(`${dockSelector} .minigame-record`),
+      ).toBeNull();
+      // 战绩带必须位于题干正文与配图之前，避免长文案或大图将通关印记挤出首屏
+      const recordNode = recordArea.querySelector(".minigame-record");
+      const contentNode = recordArea.querySelector(".quest-content");
+      expect(recordNode).not.toBeNull();
+      expect(contentNode).not.toBeNull();
+      expect(
+        Boolean(
+          recordNode!.compareDocumentPosition(contentNode!) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
         ),
-      ).toBeInTheDocument();
-      expect(
-        within(recordArea).getByText("90 分 · 18.5 秒"),
-      ).toBeInTheDocument();
+      ).toBe(true);
       const replay = screen.getByRole("button", { name: copy.replay });
       const nextName = uiCopy.questAnswerForm.next;
       expect(replay).toBeEnabled();
@@ -442,7 +458,8 @@ describe("玩家端小游戏题卡", () => {
       await waitFor(() =>
         expect(document.querySelector(dockSelector)).toBeNull(),
       );
-      expect(within(recordArea).getByText("90 分 · 18.5 秒")).toBeVisible();
+      expect(score).toBeVisible();
+      expect(duration).toBeVisible();
     },
   );
 
