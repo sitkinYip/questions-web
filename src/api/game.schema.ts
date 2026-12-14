@@ -8,6 +8,7 @@ const extraFields = {
   extraDisplay: extraDisplaySchema.optional(),
 };
 import type {
+  DateDisplayPolicy,
   GameAssignment,
   GamePlayer,
   GameAnswerResult,
@@ -224,7 +225,16 @@ export const gameClueSchema: z.ZodType<GameClue> = gameClue.superRefine(
       });
   },
 );
+const dateDisplay: z.ZodType<DateDisplayPolicy> = z.discriminatedUnion("mode", [
+  z.strictObject({ mode: z.literal("actual") }),
+  z.strictObject({ mode: z.literal("hidden") }),
+  z.strictObject({
+    mode: z.literal("custom"),
+    date: z.iso.date().refine((day) => !day.startsWith("0000")),
+  }),
+]);
 const starLetterArchiveItem: z.ZodType<StarLetterArchiveItem> = z.object({
+  dateDisplay: dateDisplay.optional(),
   id: z.string().min(1),
   assignmentId: z.string().min(1),
   contentId: z.string().min(1),
@@ -235,6 +245,7 @@ const starLetterArchiveItem: z.ZodType<StarLetterArchiveItem> = z.object({
   origin: z.enum(["grant", "finale"]),
 });
 const sessionClueArchiveItem: z.ZodType<SessionClueArchiveItem> = z.object({
+  dateDisplay: dateDisplay.optional(),
   id: z.string().min(1),
   assignmentId: z.string().min(1),
   clueId: z.string().min(1),
@@ -313,6 +324,7 @@ export const gameAnswerSchema: z.ZodType<GameAnswerResult> = z.object({
   rejectedReason: z.string().optional(),
 });
 export const gameRewardSchema: z.ZodType<GameReward> = z.object({
+  dateDisplay: dateDisplay.optional(),
   id: z.string(),
   player: z.string(),
   assignment: z.string(),

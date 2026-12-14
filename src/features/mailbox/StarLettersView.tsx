@@ -4,7 +4,7 @@ import {
   parseLegacyPreview,
 } from "@/domain/content/parser";
 import { RichTextPreview } from "@/features/content/RichTextPreview";
-import { formatGameDate } from "@/features/game/game-presentation";
+import { archiveMeta } from "@/features/game/components/archive-date";
 import type { StarLetterArchiveItem } from "@/api/game.contracts";
 import { MailboxRow } from "./MailboxRow";
 
@@ -36,14 +36,11 @@ export function StarLettersView({
             summary={
               showSummary ? <RichTextPreview spans={summarySpans} /> : null
             }
-            meta={
-              <>
-                {source && source !== title && <span>{source}</span>}
-                <time dateTime={letter.sentAt}>
-                  {formatGameDate(letter.sentAt)}
-                </time>
-              </>
-            }
+            meta={archiveMeta(
+              source === title ? "" : source,
+              letter.sentAt,
+              letter.dateDisplay,
+            )}
             icon={<SparkleIcon weight="regular" />}
             onOpen={() => onOpen(letter)}
           />

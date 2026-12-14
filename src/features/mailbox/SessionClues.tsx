@@ -10,7 +10,7 @@ import { uiCopy } from "@/config/ui-copy";
 import { MultiQuestClueDialog } from "@/features/clues/MultiQuestClueDialog";
 import { combinationView } from "@/features/game/clue-presentation";
 import { GameFailure } from "@/features/game/components/GameState";
-import { formatGameDate } from "@/features/game/game-presentation";
+import { archiveMeta } from "@/features/game/components/archive-date";
 import { useGame } from "@/features/game/useGame";
 import { MailboxArchiveView } from "./MailboxArchiveView";
 import { MailboxRow } from "./MailboxRow";
@@ -109,14 +109,11 @@ export function SessionClues() {
             key={row.id}
             title={row.sessionTitle}
             summary=""
-            meta={
-              <>
-                {row.title !== row.sessionTitle && <span>{row.title}</span>}
-                <time dateTime={row.unlockedAt}>
-                  {formatGameDate(row.unlockedAt)}
-                </time>
-              </>
-            }
+            meta={archiveMeta(
+              row.title === row.sessionTitle ? "" : row.title,
+              row.unlockedAt,
+              row.dateDisplay,
+            )}
             icon={<StarFourIcon weight="regular" />}
             onOpen={() => void open(row)}
           />

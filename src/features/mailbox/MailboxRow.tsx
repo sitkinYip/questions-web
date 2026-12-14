@@ -97,7 +97,7 @@ export function MailboxRow({
         <span className="mailbox-row__body">
           <span className="mailbox-row__title">{title}</span>
           {summary && <span className="mailbox-row__summary">{summary}</span>}
-          <span className="mailbox-row__meta">{meta}</span>
+          {meta && <span className="mailbox-row__meta">{meta}</span>}
         </span>
         {!actionable && (
           <ArrowRightIcon className="mailbox-row__arrow" aria-hidden="true" />

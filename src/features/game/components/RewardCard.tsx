@@ -4,7 +4,7 @@ import { uiCopy } from "@/config/ui-copy";
 import { SparkleIcon } from "@phosphor-icons/react";
 import type { GameReward } from "@/api/game.contracts";
 import { RichContent } from "@/features/content/RichContent";
-import { formatGameDate } from "@/features/game/game-presentation";
+import { archiveDate } from "./archive-date";
 import { useImmersiveLight } from "@/design/useImmersiveLight";
 
 export function RewardCard({
@@ -16,6 +16,10 @@ export function RewardCard({
 }) {
   const [open, setOpen] = useState(false);
   const available = item.status === "available";
+  const redeemed =
+    item.status === "redeemed" && item.redeemedAt
+      ? archiveDate(item.redeemedAt, item.dateDisplay)
+      : null;
   const light = useImmersiveLight(item.status !== "voided");
   const statusLabel = {
     available: uiCopy.gameRewardsPage.available,
@@ -87,12 +91,9 @@ export function RewardCard({
             <RichContent source={item.claimDetails} />
           </div>
         )}
-        {item.redeemedAt && (
+        {redeemed && (
           <p className="game-muted">
-            {uiCopy.gameRewardsPage.claimedAt}{" "}
-            <time dateTime={item.redeemedAt}>
-              {formatGameDate(item.redeemedAt)}
-            </time>
+            {uiCopy.gameRewardsPage.claimedAt} {redeemed}
           </p>
         )}
       </Sheet>
