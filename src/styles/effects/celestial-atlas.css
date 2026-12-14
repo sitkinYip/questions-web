@@ -110,3 +110,220 @@
     animation: none;
   }
 }
+
+/* 终章、组合完成和等级突破共用的星轨与粒子。 */
+.celebration-stage {
+  --celebration-stage-ink: var(--color-accent-strong);
+  --celebration-stage-glow: var(--glow-accent);
+  position: relative;
+  width: var(--celebration-size);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+
+.celebration-gold {
+  --celebration-stage-ink: var(--color-reward);
+  --celebration-stage-glow: var(--glow-gold);
+}
+
+.celebration-aura {
+  position: absolute;
+  inset: -8%;
+  background: radial-gradient(
+    ellipse,
+    var(--glow-accent-soft),
+    transparent 68%
+  );
+  animation: celebration-breathe 3.2s var(--motion-ios) infinite alternate;
+}
+
+.celebration-aura--gold {
+  inset: 2%;
+  background: radial-gradient(ellipse, var(--glow-gold), transparent 68%);
+  animation-delay: -2s;
+}
+
+.celebration-wave {
+  position: absolute;
+  inset: 14%;
+  border: 2px solid var(--celebration-stage-ink);
+  border-radius: 50%;
+  box-shadow: 0 0 18px var(--celebration-stage-glow);
+  animation: celebration-shockwave 960ms var(--motion-impact) both;
+}
+
+.celebration-wave.celebration-gold {
+  animation-delay: 140ms;
+  animation-duration: 1120ms;
+}
+
+.celebration-ray,
+.celebration-spark,
+.celebration-dust,
+.celebration-svg {
+  position: absolute;
+  inset: 0;
+}
+
+.celebration-ray {
+  transform: rotate(var(--ray-angle));
+}
+
+.celebration-ray::before {
+  position: absolute;
+  left: 75%;
+  top: 50%;
+  width: 17%;
+  height: 2px;
+  content: "";
+  opacity: var(--ray-rest-opacity, 0.26);
+  transform-origin: left;
+  background: linear-gradient(90deg, var(--celebration-stage-ink), transparent);
+  animation: celebration-ray-burst 820ms 90ms var(--motion-impact) both;
+}
+
+.celebration-ray--fine::before {
+  --twinkle-low: 0.18;
+  --twinkle-high: 0.44;
+  height: 1px;
+  opacity: 0.3;
+  animation: celebration-twinkle 2.6s var(--spark-delay) var(--motion-ios)
+    infinite alternate;
+}
+
+.celebration-spark {
+  animation: celebration-spark-land 900ms var(--spark-launch)
+    var(--motion-impact) both;
+}
+
+.celebration-spark i,
+.celebration-dust i {
+  position: absolute;
+  width: var(--spark-size, var(--dust-size));
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--celebration-stage-ink);
+  box-shadow: 0 0 7px var(--celebration-stage-glow);
+}
+
+.celebration-spark i {
+  animation: celebration-twinkle 2.6s var(--spark-delay) var(--motion-ios)
+    infinite alternate;
+}
+
+.celebration-dust i {
+  opacity: 0.26;
+  animation: ritual-particle 5.1s var(--dust-delay) ease-in-out infinite;
+}
+
+.celebration-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.celebration-track {
+  stroke: var(--celebration-stage-ink);
+  stroke-opacity: 0.49;
+}
+
+.celebration-orbit,
+.celebration-tilt {
+  transform-box: view-box;
+  transform-origin: center;
+}
+
+.celebration-orbit {
+  animation: star-ring-orbit 8.4s linear infinite;
+}
+
+.celebration-orbit--inner {
+  animation: star-ring-orbit-reverse 15s linear infinite;
+}
+
+.celebration-orbit__trail,
+.celebration-orbit__arc {
+  stroke-linecap: round;
+}
+
+.celebration-orbit__trail {
+  stroke-width: 6.6;
+  opacity: 0.23;
+}
+
+.celebration-orbit__arc {
+  stroke-width: 2;
+}
+
+.celebration-orbit__node {
+  fill: var(--celebration-stage-ink);
+  filter: drop-shadow(0 0 4px var(--celebration-stage-glow));
+}
+
+.celebration-orbit__node--opposite {
+  opacity: 0.62;
+}
+
+.celebration-tilt {
+  transform: rotate(var(--tilt-deg));
+  animation: rank-ring-float 4.8s var(--tilt-delay, 0s) var(--motion-ios)
+    infinite;
+}
+
+.celebration-float {
+  animation: celebration-float 3.6s var(--motion-ios) infinite alternate;
+}
+
+.celebration-core {
+  position: absolute;
+  width: var(--core-size);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--core-border);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 45% 35%,
+    var(--core-fill),
+    var(--color-celebration-glass-edge)
+  );
+  box-shadow:
+    0 0 28px var(--glow-accent-soft),
+    inset 0 1px var(--color-glass-highlight);
+}
+
+.celebration-core-arc {
+  position: absolute;
+  inset: -9%;
+  width: 118%;
+  overflow: visible;
+  animation: star-ring-orbit-reverse 3.4s linear infinite;
+}
+
+.celebration-core-arc.celebration-gold {
+  animation-duration: 5.2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .celebration-aura,
+  .celebration-ray::before,
+  .celebration-spark,
+  .celebration-spark i,
+  .celebration-dust i,
+  .celebration-orbit,
+  .celebration-tilt,
+  .celebration-float,
+  .celebration-core-arc {
+    animation: none;
+  }
+
+  .celebration-wave {
+    display: none;
+  }
+
+  .celebration-spark i {
+    opacity: 0.64;
+  }
+}

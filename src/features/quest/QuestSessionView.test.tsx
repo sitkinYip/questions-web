@@ -573,6 +573,17 @@ describe("QuestSessionView", () => {
     expect(dialog).toHaveTextContent("等级突破");
     expect(dialog).toHaveTextContent("Lv.3 · 新的冒险等级已经生效");
     expect(dialog.querySelector(".rank-up-emblem .rank-up-svg")).not.toBeNull();
+    expect(dialog).toHaveAccessibleDescription("Lv.3 · 新的冒险等级已经生效");
+    const emblem = dialog.querySelector(".rank-up-emblem");
+    expect(emblem).toHaveAttribute("aria-hidden", "true");
+    expect(emblem?.querySelectorAll(".celebration-wave")).toHaveLength(2);
+    expect(emblem?.querySelectorAll(".rank-up-spark")).toHaveLength(10);
+    expect(
+      emblem?.querySelector(".rank-up-core .celebration-core-arc"),
+    ).toBeInTheDocument();
+    expect(emblem?.querySelector(".rank-up-core strong")).toHaveTextContent(
+      /^3$/,
+    );
     expect(window.localStorage.getItem(rankUpKey("alice", "3"))).toBe("1");
     fireEvent.click(screen.getByRole("button", { name: "继续冒险" }));
     first.unmount();

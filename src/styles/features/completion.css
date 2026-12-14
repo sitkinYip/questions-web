@@ -1,8 +1,14 @@
 /* ==================== 答对星芒爆发全屏庆祝演出（Motion Prompt 003 与 007） ==================== */
-.sw-burst {
+.sw-burst,
+.celebration-backdrop {
   position: fixed;
   inset: 0;
   z-index: var(--z-overlay);
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+}
+
+.sw-burst {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -10,8 +16,6 @@
   gap: 24px;
   padding: 32px;
   background: var(--color-burst-backdrop);
-  backdrop-filter: blur(22px) saturate(145%);
-  -webkit-backdrop-filter: blur(22px) saturate(145%);
   animation: mp-burst-fade var(--duration-medium) var(--motion-ios) both;
 }
 
@@ -117,6 +121,10 @@
   text-align: center;
   padding: 18px 34px;
   border-radius: var(--radius-panel);
+}
+
+.sw-burst__meta,
+.celebration-copy {
   background: radial-gradient(
     ellipse at 50% 50%,
     var(--color-burst-glow-card) 0%,
@@ -237,240 +245,169 @@
 }
 
 /* ==================== 多题/终章完成弹窗（统一极光玻璃四芒星体系） ==================== */
-.completion-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-overlay);
-  display: grid;
-  place-items: center;
-  padding: 24px;
-  overflow: hidden;
+.celebration-backdrop {
+  display: flex;
+  flex-direction: column;
+  padding-block: max(16px, var(--safe-area-top))
+    max(20px, var(--safe-area-bottom));
+  padding-inline: max(16px, env(safe-area-inset-left))
+    max(16px, env(safe-area-inset-right));
+  overflow: hidden auto;
+  overscroll-behavior: contain;
   background:
     radial-gradient(
-      circle at 50% 48%,
+      ellipse at 50% 47%,
       var(--glow-accent-soft),
-      transparent 38%
+      transparent 69%
     ),
-    var(--color-burst-backdrop);
-  backdrop-filter: blur(22px) saturate(145%);
-  -webkit-backdrop-filter: blur(22px) saturate(145%);
+    var(--celebration-backdrop-color, var(--color-burst-backdrop));
 }
 
-.completion-backdrop::before,
-.completion-backdrop::after {
-  content: "";
-  position: absolute;
-  width: min(72vw, 640px);
-  height: min(26vw, 210px);
-  border: 1px solid var(--color-accent-border);
-  border-radius: 50%;
-  box-shadow: 0 0 40px var(--glow-accent-soft);
-  transform: rotate(-14deg);
-  animation: mp-burst-ring 1.8s var(--motion-ios) infinite alternate;
-}
-
-.completion-backdrop::after {
-  width: min(50vw, 440px);
-  height: min(18vw, 140px);
-  animation-delay: 240ms;
-}
-
-.completion-dialog {
+.celebration-dialog {
+  --celebration-size: min(79vw, 44svh, 354px);
   position: relative;
-  z-index: 1;
-  width: min(520px, 100%);
+  flex: none;
   display: grid;
   justify-items: center;
-  gap: 16px;
-  padding: clamp(32px, 6vw, 52px);
+  gap: clamp(12px, 2.3svh, 25px);
+  width: min(100%, 580px);
+  margin: auto;
+  padding-block: 12px;
+  overflow: visible;
+  color: var(--color-text);
   text-align: center;
-  border-radius: var(--radius-panel);
-  background: var(--color-glass-card);
-  border: 1px solid var(--color-accent-border);
-  box-shadow:
-    0 32px 96px var(--color-shadow-strong),
-    0 0 72px -12px var(--glow-accent-soft),
-    inset 0 1px 0 var(--color-glass-highlight);
 }
 
-.completion-dialog::after {
-  position: absolute;
-  z-index: 0;
-  content: "";
-  pointer-events: none;
-  top: 0;
-  right: 14%;
-  left: 14%;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--color-accent-strong),
-    transparent
-  );
-  box-shadow: 0 0 24px var(--glow-accent);
-  animation: completion-edge 2.6s var(--motion-ios) infinite alternate;
-}
-
-.completion-aura {
-  position: absolute;
-  z-index: 0;
-  inset: 50% auto auto 50%;
-  width: min(580px, 104vw);
-  aspect-ratio: 1;
-  opacity: 0.52;
-  pointer-events: none;
-  transform: translate3d(-50%, -50%, 0);
-}
-
-.completion-aura::before {
-  position: absolute;
-  inset: 18%;
-  content: "";
-  background: radial-gradient(circle, var(--glow-accent-soft), transparent 66%);
-  animation: completion-bloom 2.8s var(--motion-impact) infinite alternate;
-}
-
-.completion-aura i {
-  display: none;
-}
-
-.completion-dialog > :not(.ritual-particles):not(.completion-aura),
-.rank-up-dialog > :not(.ritual-particles):not(.rank-up-rays) {
-  position: relative;
-  z-index: 2;
-}
-
-.completion-sigil {
-  width: 82px;
-  height: 82px;
+.celebration-message,
+.celebration-copy {
   display: grid;
-  place-items: center;
-  color: var(--color-accent-strong);
-  font: 700 32px / 1 var(--font-display);
-  font-variant-numeric: tabular-nums;
-  border: 1px solid var(--color-accent-border);
-  border-radius: 50%;
-  background: radial-gradient(
-    circle,
-    var(--color-accent-soft),
-    var(--color-surface-inset) 74%
-  );
-  box-shadow:
-    0 0 0 8px var(--color-accent-faint),
-    0 0 46px var(--glow-accent-soft),
-    inset 0 1px 0 var(--color-glass-highlight);
-  animation: sigil-awaken 2.8s var(--motion-ios) infinite alternate;
+  justify-items: center;
+  min-width: 0;
+  width: 100%;
 }
 
-.is-final .completion-sigil {
-  color: var(--color-reward);
-  border-color: var(--color-reward-border);
-  background: radial-gradient(
-    circle,
-    var(--color-reward-soft),
-    var(--color-surface-inset) 74%
-  );
-  box-shadow:
-    0 0 0 8px var(--color-reward-soft),
-    0 0 48px var(--color-reward-glow);
+.celebration-message {
+  gap: clamp(12px, 2.7svh, 26px);
 }
 
-.ritual-particles {
-  position: absolute;
-  z-index: 0;
-  inset: 0;
-  overflow: hidden;
-  pointer-events: none;
+.celebration-copy {
+  gap: clamp(10px, 1.7svh, 16px);
+  padding: 9px 0;
 }
 
-.ritual-particles i {
-  --ritual-x: 200px;
-  --ritual-y: -150px;
-  position: absolute;
-  top: 54%;
-  left: 50%;
-  width: 3px;
-  height: 3px;
-  color: var(--color-accent-strong);
-  background: currentColor;
-  border-radius: 50%;
-  box-shadow: 0 0 12px currentColor;
-  animation: ritual-particle 3.8s var(--motion-spring) infinite;
-}
-
-.is-final .ritual-particles i {
-  color: var(--color-reward);
-}
-
-.ritual-particles i:nth-child(2) {
-  --ritual-x: 130px;
-  --ritual-y: -210px;
-  animation-delay: -2.4s;
-}
-.ritual-particles i:nth-child(3) {
-  --ritual-x: -20px;
-  --ritual-y: -220px;
-  animation-delay: -1.2s;
-}
-.ritual-particles i:nth-child(4) {
-  --ritual-x: -170px;
-  --ritual-y: -175px;
-  animation-delay: -3.1s;
-}
-.ritual-particles i:nth-child(5) {
-  --ritual-x: -220px;
-  --ritual-y: -60px;
-  animation-delay: -0.7s;
-}
-.ritual-particles i:nth-child(6) {
-  --ritual-x: -185px;
-  --ritual-y: 110px;
-  animation-delay: -2.8s;
-}
-.ritual-particles i:nth-child(7) {
-  --ritual-x: -64px;
-  --ritual-y: 180px;
-  animation-delay: -1.8s;
-}
-.ritual-particles i:nth-child(8) {
-  --ritual-x: 88px;
-  --ritual-y: 170px;
-  animation-delay: -3.5s;
-}
-.ritual-particles i:nth-child(9) {
-  --ritual-x: 208px;
-  --ritual-y: 90px;
-  animation-delay: -1.5s;
-}
-.ritual-particles i:nth-child(10) {
-  --ritual-x: 230px;
-  --ritual-y: -28px;
-  animation-delay: -2.1s;
-}
-.ritual-particles i:nth-child(n + 11) {
-  display: none;
-}
-
-.completion-dialog h2 {
-  max-width: 100%;
+.celebration-title {
   margin: 0;
   color: var(--color-text-strong);
-  font-family: var(--font-display);
-  font-size: clamp(28px, 6vw, 42px);
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  line-height: 1.2;
+  font: 800 clamp(23px, 8.1vw, 43px) / 1.19 var(--font-display);
   overflow-wrap: anywhere;
   text-wrap: balance;
 }
 
-.completion-dialog > p:not(.eyebrow) {
-  max-width: 440px;
-  margin: 0 0 8px;
-  color: var(--color-text-muted);
-  font-size: 15px;
-  line-height: 1.7;
+.celebration-description {
+  max-width: 32em;
+  margin: 0;
+  color: var(--color-text);
+  font-size: clamp(15px, 4.1vw, 17px);
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.celebration-dialog .celebration-action {
+  height: 48px;
+  width: min(100%, 180px);
+  font-size: 16px;
+  box-shadow:
+    0 12px 30px -6px var(--glow-accent-strong),
+    inset 0 1px 0 var(--color-btn-highlight);
+}
+
+.is-final .celebration-title {
+  text-shadow: 0 0 30px var(--glow-gold);
+}
+
+.completion-stage {
+  --ray-rest-opacity: 0.08;
+}
+
+.completion-stage__ring {
+  --tilt-deg: -14deg;
+  stroke: var(--celebration-stage-ink);
+  stroke-width: 2;
+  stroke-opacity: 0.72;
+  filter: drop-shadow(0 0 3px var(--celebration-stage-glow));
+}
+
+.completion-stage__ring--ice {
+  --tilt-deg: 12deg;
+  --tilt-delay: -2.2s;
+}
+
+.is-final .completion-stage__ring--ice {
+  --tilt-deg: 14deg;
+}
+
+.completion-stage__crest,
+.completion-stage__secondary {
+  transform-box: view-box;
+  transform-origin: center;
+}
+
+.completion-stage__secondary {
+  transform: rotate(45deg) scale(1.06);
+  animation: celebration-secondary-orbit 16s linear infinite;
+}
+
+.completion-stage__secondary path {
+  fill: var(--color-star-mid);
+  opacity: 0.65;
+  filter: drop-shadow(0 0 5px var(--glow-accent));
+  animation: celebration-breathe 3.6s var(--motion-ios) infinite alternate;
+}
+
+.completion-stage__star {
+  stroke: var(--color-reward);
+  stroke-width: 2;
+  filter: drop-shadow(0 0 12px var(--glow-gold));
+}
+
+.completion-stage__flare {
+  position: absolute;
+  inset: 27%;
+  display: grid;
+  place-items: center;
+}
+
+.completion-stage__flare i {
+  grid-area: 1 / 1;
+  width: 100%;
+  height: 7%;
+  background: radial-gradient(
+    ellipse,
+    var(--color-celebration-gold-core),
+    transparent 72%
+  );
+  animation: celebration-lens 2.4s var(--motion-ios) infinite alternate;
+}
+
+.completion-stage__flare i + i {
+  width: 7%;
+  height: 100%;
+  animation-delay: -2.4s;
+}
+
+.completion-count {
+  --core-size: 34%;
+  --core-border: var(--color-accent-border);
+  --core-fill: var(--color-celebration-count);
+  color: var(--color-accent-text);
+  font: 800 calc(var(--celebration-size) * 0.125) / 1 var(--font-display);
+}
+
+@media (max-width: 620px) {
+  .celebration-description {
+    max-width: 21em;
+  }
 }
 
 .final-destination {
@@ -526,25 +463,35 @@
   white-space: nowrap;
 }
 
-@media (max-width: 620px) {
-  .completion-dialog {
-    gap: 14px;
-    padding: 36px 22px 32px;
+@media (max-height: 520px) {
+  .celebration-dialog {
+    --celebration-size: min(62vw, 39svh, 240px);
+    gap: 8px;
   }
 
-  .completion-aura {
-    width: 132vw;
-    opacity: 0.4;
+  .celebration-message,
+  .celebration-copy {
+    gap: 8px;
   }
 
-  .completion-dialog h2 {
-    font-size: clamp(26px, 8vw, 36px);
+  .celebration-title {
+    font-size: clamp(23px, 7svh, 34px);
+  }
+}
+
+@media (max-height: 520px) and (min-width: 540px) {
+  .celebration-dialog {
+    --celebration-size: min(33vw, 66svh, 270px);
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(12px, 3vw, 32px);
+    width: min(100%, 720px);
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
   .sw-burst,
-  .completion-backdrop,
+  .celebration-backdrop,
   .final-destination {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -553,6 +500,10 @@
   .sw-burst {
     background: var(--color-surface-raised);
   }
+
+  .celebration-backdrop {
+    --celebration-backdrop-color: var(--color-canvas);
+  }
 }
 
 @supports not (
@@ -560,6 +511,10 @@
 ) {
   .sw-burst {
     background: var(--color-surface-raised);
+  }
+
+  .celebration-backdrop {
+    --celebration-backdrop-color: var(--color-canvas);
   }
 }
 
@@ -572,10 +527,9 @@
   .sw-burst__spark,
   .sw-burst__lifeline,
   .sw-count-land,
-  .completion-dialog::after,
-  .completion-aura::before,
-  .completion-sigil,
-  .ritual-particles i {
+  .completion-stage__secondary,
+  .completion-stage__secondary path,
+  .completion-stage__flare i {
     animation: none;
   }
 }

@@ -185,6 +185,11 @@
   --sw-ring-track: rgba(164, 196, 255, 0.16);
   --color-burst-backdrop: rgba(5, 8, 16, 0.78);
   --color-burst-glow-card: rgba(14, 22, 42, 0.45);
+  --color-celebration-gold-core: #fff1c6;
+  --color-celebration-gold-text: #efd18e;
+  --color-celebration-count: rgba(91, 146, 245, 0.32);
+  --color-celebration-rank-core: rgba(30, 41, 65, 0.76);
+  --color-celebration-glass-edge: rgba(19, 27, 47, 0.59);
 
   /* 流光与按钮高光语义变量（供组件消费，避免字面量颜色） */
   --color-btn-highlight: rgba(255, 255, 255, 0.42);
@@ -200,6 +205,8 @@
   --color-star-core: #f4f8ff;
   --color-star-mid: #b5d2ff;
   --color-star-edge: #79a7ff;
+
+  --color-letter-audio-pulse: rgba(106, 162, 148, 0.08);
 
   /* 首页邀请函使用独立的信纸、封边和印色。 */
   --color-home-letter-invite-paper: #11141d;
@@ -336,6 +343,11 @@
   --sw-ring-track: rgba(30, 64, 138, 0.12);
   --color-burst-backdrop: rgba(235, 241, 252, 0.84);
   --color-burst-glow-card: rgba(186, 206, 240, 0.34);
+  --color-celebration-gold-core: #fff4d4;
+  --color-celebration-gold-text: #795113;
+  --color-celebration-count: rgba(64, 123, 221, 0.28);
+  --color-celebration-rank-core: rgba(247, 248, 253, 0.86);
+  --color-celebration-glass-edge: rgba(197, 212, 237, 0.67);
 
   /* 流光与按钮高光语义变量 */
   --color-btn-highlight: rgba(255, 255, 255, 0.48);

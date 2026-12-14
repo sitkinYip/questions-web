@@ -1,302 +1,78 @@
-/* 极光玻璃 v2 升级礼赞（星穹加冕）：冰蓝星穹 × 荣耀暖金双环爆发 */
-/* 注意：.rank-up-dialog 外层进出场动画由 motion.css 独占，禁止在此覆盖。 */
-
-.rank-up-backdrop {
-  position: fixed;
-  inset: 0;
-  z-index: var(--z-overlay);
-  display: grid;
-  place-items: center;
-  padding: 20px;
-  overflow: hidden;
-  background:
-    radial-gradient(
-      circle at 50% 42%,
-      var(--glow-gold-soft) 0%,
-      var(--glow-accent-faint) 34%,
-      transparent 64%
-    ),
-    var(--color-burst-backdrop);
-  backdrop-filter: blur(28px) saturate(165%);
-  -webkit-backdrop-filter: blur(28px) saturate(165%);
-}
-
-.rank-up-backdrop::before {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: min(760px, 118vw);
-  aspect-ratio: 1;
-  border-radius: 50%;
-  pointer-events: none;
-  border: 1px solid var(--color-reward-border);
-  opacity: 0.28;
-  transform: translate3d(-50%, -50%, 0) scaleY(0.36) rotate(-12deg);
-  animation: rank-stage-pulse 4.6s var(--motion-ios) infinite alternate;
-}
-
-.rank-up-dialog {
-  position: relative;
-  z-index: 1;
-  isolation: isolate;
-  width: min(440px, 100%);
-  display: grid;
-  justify-items: center;
-  gap: 14px;
-  padding: clamp(28px, 5vw, 40px) clamp(22px, 5vw, 34px)
-    clamp(26px, 4.5vw, 34px);
-  overflow: hidden;
-  color: var(--color-text);
-  text-align: center;
-  border-radius: var(--radius-panel);
-  background:
-    radial-gradient(
-      ellipse 88% 58% at 50% 18%,
-      var(--color-reward-soft),
-      transparent 64%
-    ),
-    radial-gradient(
-      ellipse 92% 62% at 50% 88%,
-      var(--color-accent-faint),
-      transparent 66%
-    ),
-    color-mix(in srgb, var(--color-surface-raised) 90%, transparent);
-  border: 1px solid var(--color-reward-border);
-  box-shadow:
-    0 34px 110px var(--color-shadow-strong),
-    0 0 88px -12px var(--glow-gold-soft),
-    0 0 64px -18px var(--glow-accent-soft),
-    inset 0 1px 0 var(--color-reward-highlight);
-}
-
-/* Motion Prompt 022 荣耀金斜向扫光 */
-.rank-up-dialog::after {
-  content: "";
-  position: absolute;
-  z-index: 0;
-  top: -20%;
-  left: -42%;
-  width: 34%;
-  height: 140%;
-  pointer-events: none;
-  opacity: 0;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    var(--color-sweep-gold-soft),
-    var(--color-sweep-gold),
-    var(--color-sweep-gold-soft),
-    transparent
-  );
-  transform: skewX(-18deg);
-  animation: rank-surface-sweep 2.4s 260ms var(--motion-impact) both;
-}
-
-.rank-up-rays {
-  position: absolute;
-  z-index: 0;
-  top: 26%;
-  left: 50%;
-  width: 440px;
-  height: 440px;
-  margin-left: -220px;
-  margin-top: -220px;
-  border-radius: 50%;
-  pointer-events: none;
-  opacity: 0.44;
-  background: radial-gradient(
-    circle,
-    var(--glow-gold-soft) 0%,
-    var(--glow-accent-soft) 36%,
-    transparent 68%
-  );
-  animation: rank-rays 18s linear infinite;
-}
+/* 升级礼赞的星冕与等级徽章。 */
 
 .rank-up-emblem {
-  position: relative;
-  width: 228px;
-  height: 228px;
-  display: grid;
-  place-items: center;
-  margin-block: -6px -4px;
-}
-
-.rank-up-wave {
-  position: absolute;
-  inset: 20px;
-  border-radius: 50%;
-  pointer-events: none;
-  border: 2px solid var(--color-accent-strong);
-  opacity: 0;
-  animation: rank-shockwave 960ms var(--motion-impact) both;
-}
-
-.rank-up-wave--gold {
-  border-color: var(--color-reward);
-  animation-delay: 140ms;
-  animation-duration: 1120ms;
-}
-
-.rank-up-ray {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 42px;
-  height: 2px;
-  margin-top: -1px;
-  border-radius: var(--radius-round);
-  transform-origin: left center;
-  background: linear-gradient(90deg, var(--color-accent-strong), transparent);
-  opacity: 0;
-  pointer-events: none;
-  animation: rank-ray-burst 820ms 90ms var(--motion-impact) both;
-}
-
-.rank-up-ray--gold {
-  width: 52px;
-  background: linear-gradient(90deg, var(--color-reward), transparent);
-  animation-delay: 130ms;
-}
-
-.rank-up-spark {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  border-radius: 50%;
-  background: var(--color-accent-strong);
-  box-shadow: 0 0 12px var(--glow-accent-strong);
-  pointer-events: none;
-  opacity: 0;
-  animation: rank-spark-burst 920ms var(--motion-impact) both;
-}
-
-.rank-up-spark--gold {
-  background: var(--color-reward);
-  box-shadow: 0 0 14px var(--glow-gold);
+  width: calc(var(--celebration-size) * 0.9);
 }
 
 .rank-up-orbit {
-  position: relative;
-  width: 100%;
-  height: 100%;
+  position: absolute;
+  inset: 0;
   display: grid;
   place-items: center;
-  animation: rank-core-pulse 3.6s var(--motion-ios) infinite alternate;
-}
-
-.rank-up-svg {
-  width: 100%;
-  height: 100%;
-  overflow: visible;
-}
-
-.rank-up-svg__outer-track {
-  stroke: var(--color-reward-border);
-  opacity: 0.56;
-}
-
-.rank-up-svg__inner-track {
-  stroke: var(--color-accent-border);
-  opacity: 0.48;
-}
-
-.rank-up-svg__gold-node {
-  fill: var(--color-reward);
-}
-
-.rank-up-svg__gold-halo {
-  fill: var(--color-reward);
-  opacity: 0.26;
-}
-
-.rank-up-svg__ice-node {
-  fill: var(--color-accent-strong);
-}
-
-.rank-up-svg__star-body {
-  stroke: var(--color-reward-highlight);
-  stroke-width: 1;
-}
-
-.rank-up-svg__outer-orbit,
-.rank-up-svg__inner-orbit,
-.rank-up-svg__crest,
-.rank-up-svg__tilt {
-  transform-box: view-box;
-  transform-origin: 140px 140px;
-}
-
-.rank-up-svg__outer-orbit {
-  animation: star-ring-orbit 5.2s linear infinite;
-}
-
-.rank-up-svg__inner-orbit {
-  animation: star-ring-orbit-reverse 15s linear infinite;
-}
-
-.rank-up-svg__crest {
-  animation: rank-crest-bloom 780ms var(--motion-spring) both;
+  animation: celebration-float 3.6s var(--motion-ios) infinite alternate;
 }
 
 .rank-up-svg__tilt {
-  transform: rotate(var(--tilt-deg, -18deg));
-  animation: rank-ring-float 4.8s var(--motion-ios) infinite;
+  --tilt-deg: -18deg;
+  stroke-linecap: round;
 }
 
 .rank-up-svg__tilt--gold {
-  animation-delay: -2.2s;
+  --tilt-deg: 16deg;
+  --tilt-delay: -2.2s;
+}
+
+.rank-up-svg__crest {
+  transform-box: view-box;
+  transform-origin: center;
+  animation: rank-crest-bloom 780ms var(--motion-spring) both;
+  filter: drop-shadow(0 0 12px var(--glow-gold-soft));
 }
 
 .rank-up-core {
-  position: absolute;
-  width: 78px;
-  height: 78px;
-  display: inline-flex;
-  align-items: baseline;
-  justify-content: center;
-  gap: 2px;
-  border-radius: 50%;
-  background:
-    radial-gradient(
-      circle at 50% 24%,
-      var(--color-reward-soft),
-      transparent 68%
-    ),
-    radial-gradient(
-      circle at 50% 84%,
-      var(--color-accent-faint),
-      transparent 62%
-    ),
-    var(--color-surface-raised);
-  border: 1.5px solid var(--color-reward-border);
-  box-shadow:
-    0 12px 30px var(--color-shadow-strong),
-    0 0 28px var(--glow-gold-soft),
-    inset 0 1px 0 var(--color-reward-highlight);
+  --core-size: 31%;
+  --core-border: var(--color-reward-border);
+  --core-fill: var(--color-celebration-rank-core);
   color: var(--color-text-strong);
+}
+
+.rank-up-core::before {
+  position: absolute;
+  inset: -20%;
+  content: "";
+  background: radial-gradient(
+    circle,
+    transparent 43%,
+    var(--glow-gold-soft) 55%,
+    transparent 72%
+  );
+  animation: celebration-breathe 2.8s var(--motion-ios) infinite alternate;
+}
+
+.rank-up-core__value {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  font: 800
+    calc(
+      var(--celebration-size) *
+        min(0.108, 0.32 / (var(--rank-code-length) + 1.4))
+    ) /
+    1 var(--font-display);
   animation: mp-count-land 620ms 280ms var(--motion-spring) both;
 }
 
-.rank-up-core small {
-  font: 700 13px / 1 var(--font-mono);
-  color: var(--color-reward);
-  align-self: center;
-}
-
-.rank-up-core strong {
-  font: 800 28px / 1 var(--font-display);
-  letter-spacing: -0.04em;
-  color: var(--color-text-strong);
-  align-self: center;
+.rank-up-core__value small {
+  color: var(--color-celebration-gold-text);
+  font-size: 0.46em;
 }
 
 .rank-up-copy {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
   animation: rank-copy-rise 460ms 140ms var(--motion-impact) both;
+}
+
+.rank-up-copy .celebration-title {
+  text-shadow: 0 0 30px var(--glow-gold);
 }
 
 .rank-up-badge {
@@ -308,113 +84,25 @@
   border-radius: var(--radius-round);
   background: var(--color-reward-soft);
   border: 1px solid var(--color-reward-border);
+  color: var(--color-celebration-gold-text);
+  font: 700 13px / 1.2 var(--font-ui);
+  letter-spacing: 0.06em;
+}
+
+.rank-up-badge svg {
   color: var(--color-reward);
-  font: 700 12px / 1.2 var(--font-ui);
-  letter-spacing: 0.08em;
 }
 
-.rank-up-dialog h2 {
-  margin: 2px 0 0;
-  color: var(--color-text-strong);
-  font: 700 clamp(28px, 6.4vw, 38px) / 1.2 var(--font-display);
-  letter-spacing: -0.02em;
-  text-shadow: 0 0 32px var(--glow-gold-soft);
-  text-wrap: balance;
-}
-
-.rank-up-description {
-  margin: 0;
-  color: var(--color-text-muted);
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-.rank-up-action {
-  min-width: 204px;
-  height: 48px;
-  margin-top: 6px;
-  box-shadow:
-    0 12px 32px -4px var(--glow-accent-strong),
-    0 0 28px -8px var(--glow-gold-soft),
-    inset 0 1px 0 var(--color-btn-highlight);
-}
-
-:root[data-theme="light"] .rank-up-dialog {
-  background:
-    radial-gradient(
-      ellipse 88% 58% at 50% 18%,
-      var(--color-reward-soft),
-      transparent 62%
-    ),
-    radial-gradient(
-      ellipse 90% 60% at 50% 90%,
-      var(--color-accent-faint),
-      transparent 66%
-    ),
-    color-mix(in srgb, var(--color-surface-raised) 95%, transparent);
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  .rank-up-backdrop {
-    background: var(--color-overlay-strong);
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-  }
-
-  .rank-up-dialog {
-    background: var(--color-surface-raised);
-  }
-}
-
-@media (max-width: 620px) {
-  .rank-up-backdrop {
-    padding: 16px;
-  }
-
-  .rank-up-dialog {
-    gap: 12px;
-    padding: 26px 20px 24px;
-  }
-
-  .rank-up-emblem {
-    width: 196px;
-    height: 196px;
-  }
-
-  .rank-up-core {
-    width: 68px;
-    height: 68px;
-  }
-
-  .rank-up-core strong {
-    font-size: 24px;
-  }
+.rank-up-dialog .rank-up-action {
+  width: min(100%, 190px);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .rank-up-backdrop::before,
-  .rank-up-dialog::after,
-  .rank-up-rays,
-  .rank-up-wave,
-  .rank-up-ray,
-  .rank-up-spark,
   .rank-up-orbit,
-  .rank-up-svg__outer-orbit,
-  .rank-up-svg__inner-orbit,
   .rank-up-svg__crest,
-  .rank-up-svg__tilt,
-  .rank-up-core,
+  .rank-up-core::before,
+  .rank-up-core__value,
   .rank-up-copy {
     animation: none;
-  }
-
-  .rank-up-ray {
-    opacity: 0.24;
-    transform: rotate(var(--ray-deg, 0deg)) translate3d(70px, 0, 0) scaleX(0.74);
-  }
-
-  .rank-up-spark {
-    opacity: 0.52;
-    transform: translate3d(var(--sx, 0px), var(--sy, 0px), 0);
   }
 }

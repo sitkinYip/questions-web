@@ -145,8 +145,8 @@
   }
 }
 
-/* 升级礼赞星穹加冕动效（仅动画 transform 与 opacity） */
-@keyframes rank-shockwave {
+/* 基于 Motion Prompt 003 的庆祝舞台动效。MIT License (c) 2026 Shohei Ohtaki · https://showheyohtaki.github.io/motion-prompt/ */
+@keyframes celebration-shockwave {
   0% {
     opacity: 0.92;
     transform: scale(0.28);
@@ -160,18 +160,18 @@
   }
 }
 
-@keyframes rank-ray-burst {
+@keyframes celebration-ray-burst {
   0% {
     opacity: 0;
-    transform: rotate(var(--ray-deg, 0deg)) translate3d(24px, 0, 0) scaleX(0.25);
+    transform: translateX(-145%) scaleX(0.25);
   }
   34% {
-    opacity: 0.96;
-    transform: rotate(var(--ray-deg, 0deg)) translate3d(58px, 0, 0) scaleX(1.12);
+    opacity: 0.85;
+    transform: translateX(-32%) scaleX(1.1);
   }
   100% {
-    opacity: 0.24;
-    transform: rotate(var(--ray-deg, 0deg)) translate3d(76px, 0, 0) scaleX(0.76);
+    opacity: var(--ray-rest-opacity, 0.26);
+    transform: translateX(0) scaleX(1);
   }
 }
 
@@ -193,23 +193,63 @@
   }
 }
 
-@keyframes rank-spark-burst {
+@keyframes celebration-spark-land {
   0% {
     opacity: 0;
-    transform: translate3d(0, 0, 0) scale(0.3);
+    transform: scale(0.22);
   }
-  28% {
+  50% {
     opacity: 1;
-    transform: translate3d(
-        calc(var(--sx, 0px) * 0.72),
-        calc(var(--sy, 0px) * 0.72),
-        0
-      )
-      scale(1.15);
+    transform: scale(1.06);
   }
   100% {
-    opacity: 0.52;
-    transform: translate3d(var(--sx, 0px), var(--sy, 0px), 0) scale(0.88);
+    transform: scale(1);
+  }
+}
+
+@keyframes celebration-twinkle {
+  from {
+    opacity: var(--twinkle-low, 0.28);
+  }
+  to {
+    opacity: var(--twinkle-high, 0.75);
+  }
+}
+
+@keyframes celebration-breathe {
+  from {
+    opacity: 0.49;
+    transform: scale(0.91);
+  }
+  to {
+    opacity: 0.92;
+    transform: scale(1.06);
+  }
+}
+
+@keyframes celebration-float {
+  to {
+    transform: translateY(-3px) scale(1.025);
+  }
+}
+
+@keyframes celebration-secondary-orbit {
+  from {
+    transform: rotate(45deg) scale(1.06);
+  }
+  to {
+    transform: rotate(405deg) scale(1.06);
+  }
+}
+
+@keyframes celebration-lens {
+  from {
+    opacity: 0.34;
+    transform: scale(0.68);
+  }
+  to {
+    opacity: 0.96;
+    transform: scale(1);
   }
 }
 

@@ -59,26 +59,14 @@
     transform: translate3d(0, 0, 0) scale(0.2);
   }
   22% {
-    opacity: 0.85;
+    opacity: 0.62;
   }
   78% {
     opacity: 0.22;
   }
   100% {
     opacity: 0;
-    transform: translate3d(var(--ritual-x), var(--ritual-y), 0) scale(1.15);
-  }
-}
-
-@keyframes sigil-awaken {
-  to {
-    transform: translate3d(0, -4px, 0) scale(1.06) rotate(4deg);
-  }
-}
-
-@keyframes completion-orbit {
-  to {
-    transform: rotate(360deg);
+    transform: translate3d(var(--dust-x), var(--dust-y), 0) scale(1.15);
   }
 }
 
@@ -202,12 +190,6 @@
   }
   100% {
     transform: translateX(0);
-  }
-}
-
-@keyframes rank-orbit {
-  to {
-    transform: rotate(360deg);
   }
 }
 
@@ -381,7 +363,7 @@
 
 @keyframes audio-pulse {
   50% {
-    box-shadow: 0 0 0 9px rgba(106, 162, 148, 0.08);
+    box-shadow: 0 0 0 9px var(--color-letter-audio-pulse);
   }
 }
 
@@ -452,88 +434,6 @@
   }
   100% {
     transform: translate3d(0, 0, 0) scale(1);
-  }
-}
-
-@keyframes completion-edge {
-  from {
-    opacity: 0.36;
-    transform: scaleX(0.42);
-  }
-  to {
-    opacity: 1;
-    transform: scaleX(1);
-  }
-}
-
-@keyframes completion-bloom {
-  from {
-    opacity: 0.42;
-    transform: scale(0.82);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1.18);
-  }
-}
-
-@keyframes completion-rune {
-  to {
-    transform: rotate(405deg);
-  }
-}
-
-@keyframes rank-rays {
-  to {
-    transform: rotate(360deg) scale(1.04);
-  }
-}
-
-@keyframes rank-stage-pulse {
-  from {
-    opacity: 0.28;
-    transform: translate3d(-50%, -50%, 0) scaleY(0.38) rotate(-9deg)
-      scaleX(0.96);
-  }
-  to {
-    opacity: 0.72;
-    transform: translate3d(-50%, -50%, 0) scaleY(0.46) rotate(7deg) scaleX(1.06);
-  }
-}
-
-@keyframes rank-stage-orbit {
-  to {
-    transform: translate3d(-50%, -50%, 0) scaleY(0.42) rotate(351deg);
-  }
-}
-
-@keyframes rank-dialog-awaken {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 44px, 0) scale(0.86);
-  }
-}
-
-@keyframes rank-surface-sweep {
-  0%,
-  18% {
-    opacity: 0;
-    transform: translate3d(0, 0, 0) skewX(-18deg);
-  }
-  42% {
-    opacity: 0.68;
-  }
-  76%,
-  100% {
-    opacity: 0;
-    transform: translate3d(460%, 0, 0) skewX(-18deg);
-  }
-}
-
-@keyframes rank-core-pulse {
-  to {
-    opacity: 0.74;
-    transform: scale(1.12);
   }
 }
 

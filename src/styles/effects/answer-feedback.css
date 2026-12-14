@@ -522,14 +522,6 @@
     padding: 14px;
   }
 
-  .completion-backdrop::before {
-    width: 118vw;
-  }
-
-  .completion-backdrop::after {
-    width: 86vw;
-  }
-
   .final-destination {
     right: 14px;
     bottom: 14px;
@@ -562,8 +554,6 @@
     transition: none;
   }
 
-  .completion-backdrop::before,
-  .completion-backdrop::after,
   .choice-dock-popover,
   .feedback[data-tone="success"],
   .feedback[data-tone="danger"]:has(> .feedback__lifeline),
