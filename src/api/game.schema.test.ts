@@ -49,6 +49,39 @@ describe("首页信协议", () => {
     ).toBe(false);
   });
 
+  it("隔离可选段和非法单封，保留其他字段的严格校验", () => {
+    for (const homeLetters of [null, {}, [], { items: null }, { items: 3 }])
+      expect(
+        gameHomeSchema.parse({ ...home, homeLetters }).homeLetters,
+      ).toEqual({ items: [] });
+    const first = makeHomeLetter({ hideTitle: undefined });
+    const last = makeHomeLetter({
+      id: "last",
+      template: "immersive",
+      hideTitle: true,
+    });
+    const items = [
+      first,
+      null,
+      { ...first, template: "future" },
+      { ...last, hideTitle: 1 },
+      { ...last, content: "", badgeText: "", subtitle: "" },
+      { ...last, title: " " },
+      last,
+    ];
+    expect(
+      gameHomeSchema.parse({ ...home, homeLetters: { items } }).homeLetters
+        ?.items,
+    ).toEqual([{ ...first, hideTitle: false }, last]);
+    expect(
+      gameHomeLetterSchema.parse({ ...first, hideTitle: true }).hideTitle,
+    ).toBe(false);
+    for (const key of Object.keys(home))
+      expect(
+        gameHomeSchema.safeParse({ ...home, [key]: { items: [null] } }).success,
+      ).toBe(false);
+  });
+
   it.each([
     "javascript:void(0)",
     "//unsafe.example/",

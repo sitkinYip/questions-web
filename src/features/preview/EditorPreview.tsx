@@ -27,6 +27,7 @@ import {
   type ValidatedPreviewMessage,
 } from "./protocol";
 import { NarrativePreview } from "./NarrativePreview";
+import { HomeLetterPreview } from "./HomeLetterPreview";
 import "./preview.css";
 
 export function EditorPreview() {
@@ -74,7 +75,14 @@ export function EditorPreview() {
           type: "sitkin:preview:ready",
           version: EDITOR_PREVIEW_VERSION,
           channel,
-          kinds: ["question", "notification", "narrative", "session", "reward"],
+          kinds: [
+            "question",
+            "notification",
+            "narrative",
+            "session",
+            "reward",
+            "home_letter",
+          ],
         },
         origin,
       );
@@ -261,6 +269,14 @@ function PreviewContent({ message }: { message: ValidatedPreviewMessage }) {
           <Card {...props} />
         </QuestWorkspace>
       </main>
+    );
+  } else if (message.draft.kind === "home_letter") {
+    content = (
+      <HomeLetterPreview
+        value={message.draft.value}
+        queued={message.state === "queued"}
+        paused={message.paused}
+      />
     );
   } else if (message.draft.kind === "reward") {
     content = (

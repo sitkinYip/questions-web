@@ -608,6 +608,9 @@ for (const variant of [
   "aurora",
   "editorial",
   "celestial",
+  "celadon",
+  "nocturne",
+  "postmark",
 ] as const) {
   test(`desktop ${variant} letter fits, paginates and keeps direct return visible`, async ({
     page,

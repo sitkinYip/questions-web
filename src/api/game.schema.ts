@@ -355,9 +355,9 @@ export const gameNotificationSchema: z.ZodType<GameNotification> = z.object({
 export const listOf = <T>(schema: z.ZodType<T>) =>
   z.object({ items: z.array(schema) });
 
-export const gameHomeLetterSchema: z.ZodType<GameHomeLetter> = z.object({
-  id: z.string().min(1),
-  template: z.enum(["welcome", "invitation", "announcement"]),
+export const homeLetterDisplaySchema = z.object({
+  template: z.enum(["welcome", "invitation", "announcement", "immersive"]),
+  hideTitle: z.boolean().default(false),
   themeMode: z.enum(["auto", "dark", "light"]),
   badgeText: z.string(),
   title: z.string(),
@@ -368,9 +368,38 @@ export const gameHomeLetterSchema: z.ZodType<GameHomeLetter> = z.object({
   heroLoop: z.boolean(),
   content: z.string(),
   buttonText: z.string(),
-  actionUrl: media,
+  actionUrl: media.transform((value) =>
+    /^\/%(?:2f|5c)/i.test(value) ? "" : value,
+  ),
   dismissible: z.boolean(),
 });
+export const gameHomeLetterSchema: z.ZodType<GameHomeLetter> =
+  homeLetterDisplaySchema
+    .extend({ id: z.string().trim().min(1), title: z.string().trim().min(1) })
+    .transform((letter) => ({
+      ...letter,
+      hideTitle: letter.template === "immersive" && letter.hideTitle,
+    }))
+    .refine(
+      (letter) =>
+        !letter.hideTitle ||
+        (letter.heroType !== "none" && letter.heroUrl !== "") ||
+        [letter.content, letter.badgeText, letter.subtitle].some((value) =>
+          value.trim(),
+        ),
+    );
+
+// Rollouts can overlap long-lived tabs. Isolate only this optional section.
+const homeLetters = z
+  .object({
+    items: z.array(z.unknown()).transform((items) =>
+      items.flatMap((item) => {
+        const parsed = gameHomeLetterSchema.safeParse(item);
+        return parsed.success ? [parsed.data] : [];
+      }),
+    ),
+  })
+  .catch(() => ({ items: [] }));
 export const homeLetterAckResultSchema: z.ZodType<HomeLetterAckResult> =
   z.object({
     id: z.string().min(1),
@@ -385,7 +414,7 @@ export const gameHomeSchema: z.ZodType<GameHome> = z.object({
   assignments: listOf(gameAssignmentSummarySchema),
   rewards: listOf(gameRewardSchema),
   notifications: listOf(gameNotificationSchema),
-  homeLetters: listOf(gameHomeLetterSchema).default({ items: [] }),
+  homeLetters,
 });
 export const gameReadReceiptSchema = z.object({
   readAt: z.string().min(1),

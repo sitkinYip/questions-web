@@ -387,6 +387,7 @@
   left: -10000px;
   z-index: -10 !important;
   visibility: hidden;
+  transition-property: none;
   pointer-events: none;
 }
 

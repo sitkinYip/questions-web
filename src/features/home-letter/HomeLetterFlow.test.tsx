@@ -21,6 +21,12 @@ import { overlayPriority } from "@/components/ui/overlay-context";
 import { GameGate } from "@/features/game/GameContext";
 import { gameKeys } from "@/features/game/game-queries";
 import { makeHomeLetter, makePlayer } from "@/test/game-fixtures";
+import { HomeLetterFlow } from "./HomeLetterFlow";
+
+const loadAnimation = vi.hoisted(() => vi.fn());
+vi.mock("lottie-web/build/player/lottie_light_canvas", () => ({
+  default: { loadAnimation },
+}));
 
 const clients: QueryClient[] = [];
 
@@ -28,8 +34,17 @@ afterEach(() => {
   cleanup();
   authState.set(null);
   clients.splice(0).forEach((client) => client.clear());
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
+
+function checkPosition(dialog: HTMLElement, position: number, total: number) {
+  const text = `第 ${position} 封，共 ${total} 封`;
+  expect(dialog).toHaveAccessibleDescription(text);
+  expect(within(dialog).getByText(text)).toHaveClass("sr-only");
+  expect(within(dialog).queryByText(/^\d+\s*\/\s*\d+$/)).toBeNull();
+}
 
 function Blocker() {
   const [open, setOpen] = useState(true);
@@ -149,7 +164,7 @@ it("按首批顺序展示至多三封，双击只回执一次，返回首页不�
   ];
   const { ack, client, data } = renderGame(letters);
   const welcome = await screen.findByRole("dialog", { name: letters[0].title });
-  expect(within(welcome).getByText("1 / 3")).toBeVisible();
+  checkPosition(welcome, 1, 3);
   const close = within(welcome).getByRole("button", { name: "关闭首页信" });
   act(() => {
     fireEvent.click(close);
@@ -164,14 +179,14 @@ it("按首批顺序展示至多三封，双击只回执一次，返回首页不�
       homeLetters: { items: letters.slice(1) },
     });
   });
-  expect(within(invitation).getByText("2 / 3")).toBeVisible();
+  checkPosition(invitation, 2, 3);
   fireEvent.click(
     within(invitation).getByRole("button", { name: letters[1].buttonText }),
   );
   const announcement = await screen.findByRole("dialog", {
     name: letters[2].title,
   });
-  expect(within(announcement).getByText("3 / 3")).toBeVisible();
+  checkPosition(announcement, 3, 3);
   fireEvent.keyDown(document, { key: "Escape" });
   await waitFor(() =>
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
@@ -204,7 +219,7 @@ it("回执失败时仍完成站内跳转，回到大厅再展示剩余信件", a
   const { ack } = renderGame([letter, next]);
   ack.mockRejectedValueOnce(new Error("回执服务暂不可用"));
   const first = await screen.findByRole("dialog", { name: letter.title });
-  expect(within(first).getByText("1 / 2")).toBeVisible();
+  checkPosition(first, 1, 2);
   fireEvent.click(
     within(first).getByRole("button", { name: letter.buttonText }),
   );
@@ -212,7 +227,7 @@ it("回执失败时仍完成站内跳转，回到大厅再展示剩余信件", a
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   fireEvent.click(screen.getByRole("link", { name: "回到启程大厅" }));
   const second = await screen.findByRole("dialog", { name: next.title });
-  expect(within(second).getByText("2 / 2")).toBeVisible();
+  checkPosition(second, 2, 2);
   expect(ack).toHaveBeenCalledExactlyOnceWith(letter.id, {
     action: "cta",
     requestId: expect.any(String),
@@ -307,3 +322,246 @@ it("没有首页信字段的后端可以正常进入大厅", async () => {
   );
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 });
+
+const animated = makeHomeLetter({
+  template: "immersive",
+  hideTitle: true,
+  heroType: "lottie",
+  heroUrl: "/star.json",
+  badgeText: "",
+  subtitle: "",
+  content: "",
+  buttonText: "",
+  dismissible: false,
+});
+
+function pendingAnimation() {
+  let finish!: (response: Response) => void;
+  const response = new Promise<Response>((resolve) => {
+    finish = resolve;
+  });
+  const fetcher = vi.fn<typeof fetch>(() => response);
+  vi.stubGlobal("fetch", fetcher);
+  return {
+    fetcher,
+    signal: () => fetcher.mock.calls[0][1]?.signal,
+    finish: () =>
+      finish(
+        Response.json({
+          w: 300,
+          h: 300,
+          fr: 30,
+          ip: 0,
+          op: 30,
+          layers: [{ ty: 4 }],
+        }),
+      ),
+  };
+}
+
+async function tick(ms: number) {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+}
+
+async function renderQueue(letters: GameHomeLetter[], isLoaded = true) {
+  vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+  authState.set({ token: "alice-token", playerId: "alice" });
+  const ack = vi
+    .spyOn(gameApi, "ackHomeLetter")
+    .mockRejectedValue(new Error("离线"));
+  const download = pendingAnimation();
+  const events = new Map<string, () => void>();
+  const instance = {
+    isLoaded,
+    play: vi.fn(),
+    pause: vi.fn(),
+    destroy: vi.fn(),
+    resize: vi.fn(),
+    addEventListener: (name: string, fn: () => void) => events.set(name, fn),
+  };
+  loadAnimation.mockReset().mockImplementation(({ container }) => {
+    container.append(document.createElement("canvas"));
+    return instance;
+  });
+  const tree = (blocked: boolean) => (
+    <MemoryRouter>
+      <OverlayProvider>
+        {blocked && <Blocker />}
+        <HomeLetterFlow playerId="alice" enabled letters={letters} />
+      </OverlayProvider>
+    </MemoryRouter>
+  );
+  const view = render(tree(false));
+  await act(async () => {
+    await vi.dynamicImportSettled();
+  });
+  return {
+    ...download,
+    ack,
+    instance,
+    loaded: () => act(() => events.get("DOMLoaded")?.()),
+    block: () => view.rerender(tree(true)),
+  };
+}
+
+it("静默期下载和首帧解码完成才弹出，同一实例首帧可见且零重复请求", async () => {
+  const { fetcher, finish, loaded, instance } = await renderQueue(
+    [animated],
+    false,
+  );
+  await tick(1000);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  await act(async () => finish());
+  expect(loadAnimation).toHaveBeenCalledTimes(1);
+  expect(instance.play).not.toHaveBeenCalled();
+  await tick(1499);
+  expect(document.querySelector(".home-letter-overlay")).toBeNull();
+  loaded();
+  const dialog = screen.getByRole("dialog");
+  expect(
+    dialog.querySelector('.home-letter__lottie[data-ready="true"] canvas'),
+  ).toBeInTheDocument();
+  expect(
+    dialog.querySelector(".home-letter__loading, .home-letter__close"),
+  ).toBeNull();
+  expect(instance.play).toHaveBeenCalledOnce();
+  await tick(100);
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  expect(loadAnimation).toHaveBeenCalledTimes(1);
+});
+
+it.each([true, false])(
+  "超出 2500ms 提供星环及立即关闭，dismissible=%s 时按权限决定回执",
+  async (dismissible) => {
+    const next = makeHomeLetter({ id: "next", title: "下一封" });
+    const { signal, finish, ack } = await renderQueue([
+      { ...animated, dismissible },
+      next,
+    ]);
+    await tick(2499);
+    expect(screen.queryByRole("dialog")).toBeNull();
+    await tick(1);
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.closest(".home-letter-overlay")).toHaveAttribute(
+      "data-home-letter-template",
+      "immersive",
+    );
+    expect(
+      within(dialog).getByRole("status").querySelector(".star-ring-loader svg"),
+    ).toBeInTheDocument();
+    const close = within(dialog).getByRole("button", { name: /关闭首页信/ });
+    expect(close).toBeEnabled();
+    expect(signal()?.aborted).toBe(false);
+    fireEvent.click(close);
+    expect(signal()?.aborted).toBe(true);
+    if (dismissible)
+      expect(ack).toHaveBeenCalledExactlyOnceWith(
+        animated.id,
+        expect.objectContaining({ action: "dismiss" }),
+      );
+    else expect(ack).not.toHaveBeenCalled();
+    await act(async () => finish());
+    expect(loadAnimation).not.toHaveBeenCalled();
+    checkPosition(screen.getByRole("dialog", { name: next.title }), 2, 2);
+  },
+);
+
+it("超过静默窗口仍复用原下载，准备好立即收起跳过等待并恢复强制确认", async () => {
+  const { fetcher, finish, ack } = await renderQueue([animated]);
+  await tick(2500);
+  expect(screen.getByRole("button", { name: /跳过等待/ })).toBeEnabled();
+  await act(async () => finish());
+  expect(fetcher).toHaveBeenCalledTimes(1);
+  expect(
+    document.querySelector(".home-letter__loading, .home-letter__close"),
+  ).toBeNull();
+  expect(document.querySelector(".home-letter__lottie")).toHaveAttribute(
+    "data-ready",
+    "true",
+  );
+  fireEvent.keyDown(document, { key: "Escape" });
+  fireEvent.click(document.querySelector(".home-letter__stage")!);
+  expect(ack).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "确认" }));
+  expect(ack).toHaveBeenCalledExactlyOnceWith(
+    animated.id,
+    expect.objectContaining({ action: "cta" }),
+  );
+});
+
+it("20 秒总超时中止下载，纯动效有可读兜底，跳过失败的强制信不发回执", async () => {
+  const { signal, ack } = await renderQueue([animated]);
+  await tick(19_999);
+  expect(screen.getByRole("status")).toHaveTextContent("正在加载动效");
+  await tick(1);
+  expect(signal()?.aborted).toBe(true);
+  expect(screen.getByRole("status")).toHaveTextContent("动效暂时无法播放");
+  expect(screen.getByRole("button", { name: "确认" })).toBeEnabled();
+  fireEvent.click(screen.getByRole("button", { name: "关闭首页信" }));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(ack).not.toHaveBeenCalled();
+});
+
+it("静默下载时被阻断，旧定时器和迟到响应都不会打开信件", async () => {
+  const { block, finish, signal, ack } = await renderQueue([animated]);
+  await tick(2000);
+  block();
+  expect(signal()?.aborted).toBe(true);
+  await act(async () => finish());
+  await tick(3000);
+  expect(screen.getByRole("dialog", { name: "待处理操作" })).toBeVisible();
+  expect(document.querySelector(".home-letter")).toBeNull();
+  expect(loadAnimation).not.toHaveBeenCalled();
+  expect(ack).not.toHaveBeenCalled();
+});
+
+it.each(["离开大厅", "切换账号", "登出"])(
+  "%s 时立即中止静默预加载，旧响应不误弹",
+  async (action) => {
+    const { fetcher, signal, finish } = pendingAnimation();
+    const { ack, home, data } = renderGame([animated]);
+    await waitFor(() => expect(fetcher).toHaveBeenCalledOnce());
+    home.mockResolvedValue({ ...data, homeLetters: { items: [] } });
+    if (action === "离开大厅")
+      fireEvent.click(screen.getByRole("link", { name: "去来信页" }));
+    else
+      act(() =>
+        authState.set(
+          action === "登出" ? null : { token: "bob-token", playerId: "bob" },
+        ),
+      );
+    expect(signal()?.aborted).toBe(true);
+    await act(async () => finish());
+    expect(document.querySelector(".home-letter-overlay")).toBeNull();
+    expect(ack).not.toHaveBeenCalled();
+  },
+);
+
+it.each([true, false])(
+  "展示当前信时静默预热下一封，切换时复用下载（已解析=%s）",
+  async (cached) => {
+    const first = makeHomeLetter({ id: "first" });
+    const { fetcher, finish, signal } = await renderQueue([first, animated]);
+    expect(screen.getByRole("dialog", { name: first.title })).toBeVisible();
+    expect(fetcher).toHaveBeenCalledExactlyOnceWith(
+      animated.heroUrl,
+      expect.objectContaining({ credentials: "omit" }),
+    );
+    if (cached) await act(async () => finish());
+    expect(loadAnimation).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "关闭首页信" }));
+    expect(signal()?.aborted).toBe(false);
+    if (!cached) await act(async () => finish());
+    await act(async () => {
+      await vi.dynamicImportSettled();
+    });
+    checkPosition(screen.getByRole("dialog"), 2, 2);
+    expect(
+      document.querySelector(".home-letter__lottie canvas"),
+    ).toBeInTheDocument();
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(loadAnimation).toHaveBeenCalledTimes(1);
+  },
+);

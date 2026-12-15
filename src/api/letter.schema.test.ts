@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { assert, describe, expect, it } from "vitest";
 import { adaptLetterRecord } from "@/api/letter.adapter";
 import { letterRecordSchema, lettersResponseSchema } from "@/api/letter.schema";
 import { gameNarrativeSchema } from "@/api/narrative.schema";
@@ -89,9 +89,92 @@ describe("PocketBase letter contract", () => {
 
 describe("Letter designs across both API contracts", () => {
   it.each([
+    { name: "未配置", fields: {}, expected: undefined },
+    { name: "空对象", fields: { coverMeta: {} }, expected: undefined },
+    {
+      name: "七项均为空白",
+      fields: {
+        coverMeta: {
+          badge: "",
+          seal: " ",
+          footer: "\t",
+          lead: "　",
+          route: "\n",
+          stampCenter: "",
+          stampBottom: "  ",
+        },
+      },
+      expected: undefined,
+    },
+    {
+      name: "独立清空字段并过滤无关键",
+      fields: { coverMeta: { badge: "  ", seal: " 𠮷光 ", extra: "忽略" } },
+      expected: { badge: undefined, seal: "𠮷光" },
+    },
+    {
+      name: "七项去除首尾空白",
+      fields: {
+        coverMeta: {
+          badge: " 远洋邮简 ",
+          seal: " 松风邮局 ",
+          footer: " 海岛实寄 ",
+          lead: " 来自灯塔的问候 ",
+          route: " 海角 · 亲启 ",
+          stampCenter: " LIGHTHOUSE ",
+          stampBottom: " 岛屿专递 ",
+        },
+      },
+      expected: {
+        badge: "远洋邮简",
+        seal: "松风邮局",
+        footer: "海岛实寄",
+        lead: "来自灯塔的问候",
+        route: "海角 · 亲启",
+        stampCenter: "LIGHTHOUSE",
+        stampBottom: "岛屿专递",
+      },
+    },
+  ])("信件记录与剧情统一解析封面：$name", ({ fields, expected }) => {
+    const record = letterRecordSchema.parse({
+      id: "letter",
+      from: "traveler",
+      type: "postmark",
+      updated: "2026-08-24 12:00:00.000Z",
+      hintText: "  ",
+      ...fields,
+    });
+    const narrative = gameNarrativeSchema.parse({
+      id: "letter",
+      kind: "letter",
+      title: "星海来信",
+      payload: { variant: "postmark", paragraphs: [], hintText: "", ...fields },
+    });
+    assert(narrative.kind === "letter");
+    for (const letter of [adaptLetterRecord(record), narrative.payload]) {
+      expect(letter.coverMeta).toStrictEqual(expected);
+      expect(letter.hintText).toBe("拆阅来邮");
+    }
+  });
+
+  it("没有专属提示的剧情信笺用通用启封文案替代空白", () => {
+    const narrative = gameNarrativeSchema.parse({
+      id: "letter",
+      kind: "letter",
+      title: "星海来信",
+      payload: { variant: "modern", paragraphs: [], hintText: " \n " },
+    });
+    expect(narrative.payload).toMatchObject({
+      hintText: uiCopy.gameNarrativePage.openHint,
+    });
+  });
+
+  it.each([
     ["aurora", "星穹琉璃", "轻触启封星笺"],
     ["editorial", "晨雾画报", "展阅此笺"],
     ["celestial", "星轨鎏金", "启封典藏礼帖"],
+    ["celadon", "青瓷松烟", "轻展青笺"],
+    ["nocturne", "暮霭暗香", "夜灯展信"],
+    ["postmark", "远方来邮", "拆阅来邮"],
   ] as const)(
     "accepts %s with a cover image and supplies its hint",
     (variant, label, hintText) => {
@@ -127,9 +210,11 @@ describe("Letter designs across both API contracts", () => {
       from: "traveler",
       type: "editorial",
       coverImageUrl: null,
+      coverMeta: null,
       updated: "2026-08-24 12:00:00.000Z",
     });
     expect(adaptLetterRecord(record).coverImageUrl).toBeUndefined();
+    expect(adaptLetterRecord(record).coverMeta).toBeUndefined();
     expect(
       gameNarrativeSchema.parse({
         id: "letter",
@@ -137,7 +222,7 @@ describe("Letter designs across both API contracts", () => {
         title: "星海来信",
         payload: {
           variant: "editorial",
-          hintText: "打开这封信",
+          hintText: " 打开这封信 ",
           coverImageUrl: "data:text/html,bad",
           paragraphs: [],
         },

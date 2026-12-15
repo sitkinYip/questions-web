@@ -1,7 +1,12 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Letter, LetterVariant } from "@/domain/letter/types";
+import {
+  isLiteraryVariant,
+  literaryLetterVariants,
+  type Letter,
+  type LetterVariant,
+} from "@/domain/letter/types";
 import { LetterExperience } from "@/features/letter/LetterExperience";
 
 function makeLetter(variant: LetterVariant): Letter {
@@ -23,10 +28,19 @@ function makeLetter(variant: LetterVariant): Letter {
 }
 
 const newDesigns = [
-  ["aurora", "轻触启封星笺", "配音伴读中"],
-  ["editorial", "展阅此笺", "配音伴读中"],
-  ["celestial", "启封典藏礼帖", "伴读聆听中"],
+  ["aurora", "轻触启封星笺", "配音伴读中", "1 / 1"],
+  ["editorial", "展阅此笺", "配音伴读中", "01 / 01"],
+  ["celestial", "启封典藏礼帖", "伴读聆听中", "1 / 1"],
+  ["celadon", "轻展青笺", "清音伴读中", "01 / 01"],
+  ["nocturne", "夜灯展信", "夜读伴声中", "01 / 01"],
+  ["postmark", "拆阅来邮", "留声伴读中", "01 / 01"],
 ] as const;
+
+const sharedCover = {
+  badge: "松风寄语",
+  seal: "𠮷光邮局",
+  footer: "寄自海角",
+};
 
 describe("LetterExperience", () => {
   afterEach(() => {
@@ -79,7 +93,7 @@ describe("LetterExperience", () => {
 
   it.each(newDesigns)(
     "opens the %s cover into a horizontal reader and keeps the show-all action",
-    (variant, hint) => {
+    (variant, hint, _voice, pageLabel) => {
       const letter = {
         ...makeLetter(variant),
         title: "一封星海来信",
@@ -114,7 +128,7 @@ describe("LetterExperience", () => {
         container.querySelector(".letter-pagination-measure"),
       ).toHaveAttribute("data-flow", "horizontal");
       expect(screen.getByLabelText("第 1 页，共 1 页")).toHaveTextContent(
-        variant === "editorial" ? "01 / 01" : "1 / 1",
+        pageLabel,
       );
 
       fireEvent.click(screen.getByRole("button", { name: "显示全文" }));
@@ -200,6 +214,178 @@ describe("LetterExperience", () => {
       container.querySelector(".letter-editorial-stamp"),
     ).toBeInTheDocument();
   });
+
+  it.each([
+    ["celadon", ".letter-celadon-window", ".letter-celadon-rule"],
+    ["nocturne", ".letter-nocturne-arch", ".letter-nocturne-moon"],
+    ["postmark", ".letter-postage", ".letter-postmark-seal"],
+  ] as const)(
+    "%s 封面逐级回退到画心线稿，装饰不干扰读屏",
+    (variant, frame, mark) => {
+      const letter = {
+        ...makeLetter(variant),
+        title: "山海来信",
+        coverImageUrl: "/cover.jpg",
+        pageBackgroundUrl: "/page.jpg",
+      };
+      const { container } = render(
+        <LetterExperience letter={letter} returnTo={null} />,
+      );
+      const cover = screen.getByRole("button", {
+        name: "山海来信 跨越时间抵达 点击开启",
+      });
+      expect(cover).toHaveAttribute("type", "button");
+      expect(cover.tabIndex).toBe(0);
+      const picture = cover.querySelector(`${frame} .letter-picture`)!;
+      expect(picture).toHaveAttribute("aria-hidden", "true");
+      for (const src of ["/cover.jpg", "/paper.jpg", "/page.jpg"]) {
+        const image = picture.querySelector("img")!;
+        expect(image).toHaveAttribute("src", src);
+        expect(image).toHaveAttribute("alt", "");
+        expect(image).toHaveAttribute(
+          "referrerpolicy",
+          "strict-origin-when-cross-origin",
+        );
+        fireEvent.error(image);
+      }
+      expect(picture.querySelector("img")).toBeNull();
+      expect(picture.querySelector("svg")).toHaveAttribute(
+        "aria-hidden",
+        "true",
+      );
+      fireEvent.click(cover);
+      expect(container.querySelector(`header ${mark}`)).toHaveAttribute(
+        "aria-hidden",
+        "true",
+      );
+      expect(
+        screen.getByRole("region", { name: letter.title }),
+      ).toContainElement(screen.getByRole("heading", { name: letter.title }));
+      expect(
+        container.querySelector(".letter-pagination-measure"),
+      ).toHaveAttribute("aria-hidden", "true");
+    },
+  );
+
+  it.each([
+    ["𠮷日来信", "𠮷"],
+    ["  ", "笺"],
+    [undefined, "笺"],
+  ] as const)("青瓷封面与页眉用标题 %s 的首字落印", (title, initial) => {
+    const letter = { ...makeLetter("celadon"), title, backgroundImages: [] };
+    const { container } = render(
+      <LetterExperience letter={letter} returnTo={null} />,
+    );
+    expect(screen.getByText("星海素笺")).toBeInTheDocument();
+    expect(screen.getByText("青瓷松烟")).toBeInTheDocument();
+    expect(container.querySelector(".letter-celadon-seal")).toHaveTextContent(
+      initial,
+    );
+    fireEvent.click(screen.getByRole("button", { name: /点击开启/ }));
+    expect(
+      container.querySelector("header .letter-celadon-seal"),
+    ).toHaveTextContent(initial);
+  });
+
+  it.each([
+    {
+      coverMeta: sharedCover,
+      badge: "松风寄语",
+      seal: "𠮷",
+      footer: "寄自海角",
+    },
+    {
+      coverMeta: { badge: "", seal: "  ", footer: "" },
+      badge: "星海素笺",
+      seal: "山",
+      footer: "青瓷松烟",
+    },
+  ])(
+    "青瓷题签、落款与两处方印同步，印字只取首码点 $seal",
+    ({ coverMeta, badge, seal, footer }) => {
+      const letter = {
+        ...makeLetter("celadon"),
+        title: " 山海来信",
+        hintText: "",
+        coverMeta,
+      };
+      const { container } = render(
+        <LetterExperience letter={letter} returnTo={null} />,
+      );
+      const cover = screen.getByRole("button", { name: /轻展青笺/ });
+      expect(cover.querySelector(".letter-celadon-slip")).toHaveTextContent(
+        badge,
+      );
+      expect(cover.querySelector(".letter-cover-note")).toHaveTextContent(
+        footer,
+      );
+      expect(cover.querySelector(".letter-celadon-seal")?.textContent).toBe(
+        seal,
+      );
+      fireEvent.click(cover);
+      expect(
+        container.querySelector("header .letter-celadon-seal")?.textContent,
+      ).toBe(seal);
+    },
+  );
+
+  const postalDefaults = {
+    badge: "航空邮简",
+    seal: "星海邮驿",
+    footer: "星海实寄",
+    lead: "一封跨越山海的来信",
+    route: "星海驿站 · 亲启",
+    stampCenter: "STARWARD",
+    stampBottom: "实寄信笺",
+  };
+  const postalCover = {
+    ...sharedCover,
+    lead: "从海角寄一阵风",
+    route: "海角灯塔 · 亲启",
+    stampCenter: "LIGHTHOUSE",
+    stampBottom: "海岛专递",
+  };
+  it.each([
+    { name: "缺省", coverMeta: undefined, expected: postalDefaults },
+    {
+      name: "空串",
+      coverMeta: Object.fromEntries(
+        Object.keys(postalDefaults).map((key) => [key, ""]),
+      ),
+      expected: postalDefaults,
+    },
+    { name: "自定义", coverMeta: postalCover, expected: postalCover },
+  ])(
+    "远方来邮渲染$name文案并在展卷后保留三行邮戳",
+    ({ coverMeta, expected }) => {
+      const letter = { ...makeLetter("postmark"), hintText: "", coverMeta };
+      const { container } = render(
+        <LetterExperience letter={letter} returnTo={null} />,
+      );
+      const cover = screen.getByRole("button", { name: /拆阅来邮/ });
+      expect(container.querySelector(".letter-postal-lead")).toHaveTextContent(
+        expected.lead,
+      );
+      expect(
+        cover.querySelector(".letter-postal-route > :first-child"),
+      ).toHaveTextContent(expected.badge);
+      expect(
+        cover.querySelector(".letter-postal-route > :last-child"),
+      ).toHaveTextContent(expected.route);
+      expect(cover.querySelector(".letter-cover-note")).toHaveTextContent(
+        expected.footer,
+      );
+      const lines = [expected.seal, expected.stampCenter, expected.stampBottom];
+      const stamp = (parent: string) =>
+        Array.from(
+          container.querySelectorAll(`${parent} .letter-postmark-seal text`),
+          (line) => line.textContent,
+        );
+      expect(stamp(".letter-cover")).toEqual(lines);
+      fireEvent.click(cover);
+      expect(stamp("header")).toEqual(lines);
+    },
+  );
 
   it.each(newDesigns)(
     "shows %s voice status only during narration and restores BGM volume",
@@ -351,7 +537,13 @@ describe("LetterExperience", () => {
     },
   );
 
-  it.each(["modern", "aurora", "editorial", "celestial"] as const)(
+  it.each([
+    "modern",
+    "aurora",
+    "editorial",
+    "celestial",
+    ...literaryLetterVariants,
+  ] as const)(
     "locks %s page turns while typing, then unlocks swipe and keyboard turns",
     async (variant) => {
       vi.useFakeTimers();
@@ -421,6 +613,11 @@ describe("LetterExperience", () => {
       });
 
       expect(screen.getByLabelText(/第 2 页/)).toBeInTheDocument();
+      if (variant === "editorial" || isLiteraryVariant(variant)) {
+        expect(screen.getByLabelText("第 2 页，共 3 页")).toHaveTextContent(
+          "02 / 03",
+        );
+      }
       expect(
         container.querySelector(".letter-paper-turning"),
       ).toBeInTheDocument();

@@ -465,3 +465,109 @@
   --letter-accent: #d9ba76;
   --letter-accent-strong: #e3c27a;
 }
+
+.letter-page.letter-page--literary {
+  --letter-keyline: var(--letter-paper-edge);
+  --letter-secondary: color-mix(
+    in srgb,
+    var(--letter-muted) 80%,
+    var(--letter-ink)
+  );
+  --letter-shadow: color-mix(in srgb, var(--letter-title-ink) 8%, transparent);
+  --letter-control-surface: var(--letter-paper-surface);
+  --letter-sheen: transparent;
+  --letter-audio-wash: color-mix(in srgb, var(--letter-accent) 8%, transparent);
+}
+
+.letter-page.letter-celadon {
+  --letter-canvas: #ebf0ec;
+  --letter-paper-surface: #f7faf7;
+  --letter-paper-raised: #e2ebe4;
+  --letter-title-ink: #162621;
+  --letter-ink: #253832;
+  --letter-muted: #5f736b;
+  --letter-paper-edge: #c3d2c9;
+  --letter-accent: #2e6659;
+  --letter-accent-strong: #3f7f70;
+  --letter-canvas-wash: linear-gradient(180deg, #e8efea, #eef3ef 52%, #e5ece7);
+  --letter-cover-wash: linear-gradient(172deg, #fafdfb, #f5f9f6 58%, #eef4f0);
+  --letter-paper-wash: linear-gradient(180deg, #f9fcf9, #f5f9f6);
+  --letter-picture-wash: linear-gradient(180deg, #e2ece6, #d3e2da 48%, #eaf1ec);
+  --letter-mist: color-mix(in srgb, var(--letter-paper-edge) 22%, transparent);
+  --letter-inner-wash:
+    radial-gradient(
+      ellipse 85% 45% at 72% 18%,
+      var(--letter-mist),
+      transparent 70%
+    ),
+    radial-gradient(
+      ellipse 60% 35% at 24% 85%,
+      var(--letter-mist),
+      transparent 72%
+    );
+  --letter-pill-surface: #fff;
+}
+
+.letter-page.letter-nocturne {
+  --letter-canvas: #110f13;
+  --letter-paper-surface: #1a171d;
+  --letter-paper-raised: #231f27;
+  --letter-title-ink: #f2ece4;
+  --letter-ink: #ddd4c8;
+  --letter-muted: #988d85;
+  --letter-paper-edge: #3a323d;
+  --letter-accent: #c49b8c;
+  --letter-accent-strong: #dfbbae;
+  --letter-canvas-wash: radial-gradient(
+    ellipse 95% 50% at 50% 0%,
+    #241d26,
+    var(--letter-canvas) 62%
+  );
+  --letter-rose-edge: color-mix(in srgb, var(--letter-accent) 44%, transparent);
+  --letter-halo: color-mix(in srgb, var(--letter-accent) 12%, transparent);
+  --letter-cover-wash:
+    radial-gradient(
+      ellipse 80% 44% at 50% 14%,
+      var(--letter-halo),
+      transparent 72%
+    ),
+    linear-gradient(180deg, #1e1a22, #18151b);
+  --letter-paper-wash:
+    radial-gradient(
+      ellipse 90% 34% at 50% 0%,
+      var(--letter-halo),
+      transparent 72%
+    ),
+    var(--letter-paper-surface);
+  --letter-shadow: rgb(0 0 0 / 44%);
+  --letter-pill-surface: var(--letter-paper-raised);
+}
+
+.letter-page.letter-postmark {
+  --letter-canvas: #e6e9ee;
+  --letter-paper-surface: #faf8f3;
+  --letter-paper-raised: #f1efe8;
+  --letter-title-ink: #1b2b40;
+  --letter-ink: #25364b;
+  --letter-muted: #687688;
+  --letter-paper-edge: #cdd3dc;
+  --letter-accent: #2f4e73;
+  --letter-accent-strong: #b25951;
+  --letter-canvas-wash: linear-gradient(180deg, #e3e7ed, #eaecef 55%, #e0e4ea);
+  --letter-cover-wash: linear-gradient(168deg, #fcfbf7, #f8f6f0);
+  --letter-picture-wash: linear-gradient(180deg, #e8eef5, #d5e0ec 56%, #edf1f6);
+  --letter-rule: color-mix(in srgb, var(--letter-accent) 12%, transparent);
+  --letter-margin: color-mix(
+    in srgb,
+    var(--letter-accent-strong) 24%,
+    transparent
+  );
+  --letter-airmail: repeating-linear-gradient(
+    -45deg,
+    color-mix(in srgb, var(--letter-accent) 68%, transparent) 0 7px,
+    transparent 7px 13px,
+    color-mix(in srgb, var(--letter-accent-strong) 66%, transparent) 13px 20px,
+    transparent 20px 26px
+  );
+  --letter-pill-surface: #fff;
+}

@@ -6,15 +6,20 @@ import {
 } from "@phosphor-icons/react";
 import type { GameHomeLetter } from "@/api/game.contracts";
 import type { MediaViewerState } from "@/features/media/MediaViewer";
-import { HomeLetterLottie } from "./HomeLetterLottie";
+import { HomeLetterLottie, type LottieProps } from "./HomeLetterLottie";
+import { isPureLottie } from "./presentation";
 
 interface HeroProps {
   letter: GameHomeLetter;
   onPreview: (media: MediaViewerState) => void;
 }
 
-export function HomeLetterHero({ letter, onPreview }: HeroProps) {
-  const { heroType, heroUrl, heroPosterUrl, heroLoop } = letter;
+export function HomeLetterHero({
+  letter,
+  onPreview,
+  ...lottie
+}: HeroProps & Pick<LottieProps, "player" | "hasPoster" | "onPosterChange">) {
+  const { heroType, heroUrl, heroPosterUrl } = letter;
   switch (heroType) {
     case "image":
       return heroUrl ? (
@@ -31,14 +36,16 @@ export function HomeLetterHero({ letter, onPreview }: HeroProps) {
       ) : null;
     case "video":
       return heroUrl ? (
-        <HomeLetterVideo letter={letter} onPreview={onPreview} />
+        <HomeLetterVideo key={heroUrl} letter={letter} onPreview={onPreview} />
       ) : null;
     case "lottie":
       return (
         <HomeLetterLottie
-          src={heroUrl}
+          key={heroUrl}
+          {...lottie}
+          pure={isPureLottie(letter)}
+          title={letter.title}
           poster={heroPosterUrl}
-          loop={heroLoop}
         />
       );
     case "none":

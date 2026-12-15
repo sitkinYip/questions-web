@@ -47,6 +47,9 @@ for (const [variant, width] of [
   ["modern", 320],
   ["classical", 390],
   ["magic", 1200],
+  ["celadon", 390],
+  ["nocturne", 320],
+  ["postmark", 1280],
 ] as const) {
   test(`${variant} narrative resets an opened letter on edit and manual reset at ${width}px`, async ({
     page,
@@ -105,6 +108,86 @@ for (const [variant, width] of [
     expect(apiRequests).toEqual([]);
   });
 }
+
+for (const width of [390, 1280]) {
+  test(`远方来邮在 ${width}px 预览中按整行排版并保持分页测量一致`, async ({
+    page,
+  }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const { frame, send, apiRequests } = await host(page, width);
+    await send({
+      kind: "narrative",
+      value: {
+        id: "postmark",
+        kind: "letter",
+        title: "跨越海风的来信",
+        payload: {
+          variant: "postmark",
+          paragraphs: [
+            { content: "灯塔旁的邮局，\n今天还亮着灯。" },
+            { content: "" },
+            { content: "寄自海角邮局", align: "bottom" },
+            {
+              content:
+                "一路走过那么多站台，我还是最喜欢这种落笔有声的横格信纸。".repeat(
+                  20,
+                ),
+            },
+          ],
+        },
+      },
+    });
+    await frame.getByRole("button", { name: /拆阅来邮/ }).press("Enter");
+    await frame.getByRole("button", { name: "显示全文" }).click();
+    await expect(frame.getByRole("button", { name: "下一页" })).toBeEnabled();
+    const body = frame.locator(".letter-paper-current .letter-paragraphs");
+    const layout = await body.evaluate((element) => {
+      const measure = document.querySelector<HTMLElement>(
+        ".letter-pagination-measure",
+      )!;
+      const style = getComputedStyle(element);
+      const start = parseFloat(style.paddingTop);
+      const pitch = parseFloat(
+        getComputedStyle(element.firstElementChild!).lineHeight,
+      );
+      const originalHeight = measure.style.height;
+      const before = measure.clientHeight;
+      measure.style.height = `${before + pitch}px`;
+      const measuredGrowth = measure.clientHeight - before;
+      measure.style.height = originalHeight;
+      return {
+        pitch,
+        measuredGrowth,
+        background: style.backgroundImage,
+        origin: style.backgroundOrigin,
+        measuredPitch: parseFloat(
+          getComputedStyle(measure.firstElementChild!).lineHeight,
+        ),
+        measuredPadding: getComputedStyle(measure).padding,
+        padding: style.padding,
+        rows: Array.from(element.querySelectorAll("p"), (paragraph) => [
+          (paragraph.offsetTop - start) / pitch,
+          paragraph.offsetHeight / pitch,
+        ]),
+        overflow: element.scrollHeight - element.clientHeight,
+      };
+    });
+    expect(layout.background).toContain("repeating-linear-gradient");
+    expect(layout.background).toContain(`${layout.pitch}px`);
+    expect(layout.origin).toBe("content-box");
+    expect(layout.measuredPitch).toBe(layout.pitch);
+    expect(layout.measuredGrowth).toBe(layout.pitch);
+    expect(layout.measuredPadding).toBe(layout.padding);
+    expect(layout.rows.slice(0, 3)).toEqual([
+      [0, 2],
+      [3, 1],
+      [5, 1],
+    ]);
+    expect(layout.overflow).toBeLessThanOrEqual(1);
+    expect(apiRequests).toEqual([]);
+  });
+}
+
 test("blessing preview returns to start on edits and handles an empty draft", async ({
   page,
 }) => {

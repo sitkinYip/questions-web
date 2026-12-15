@@ -31,6 +31,29 @@ afterEach(() => {
 });
 
 describe("authenticated game transport", () => {
+  it("仅首页协商四个模板，其他请求不带模板头", async () => {
+    authState.set({ token: "token", playerId: player.id });
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(
+        json({
+          assignments: { items: [] },
+          rewards: { items: [] },
+          notifications: { items: [] },
+        }),
+      )
+      .mockResolvedValueOnce(json({}));
+    vi.stubGlobal("fetch", fetcher);
+    await gameApi.home();
+    await gameRequest("/other");
+    const headers = fetcher.mock.calls.map(([, options]) =>
+      new Headers(options?.headers).get("X-Home-Letter-Templates"),
+    );
+    expect(headers).toEqual([
+      "welcome,invitation,announcement,immersive",
+      null,
+    ]);
+  });
   it("按小游戏契约签票和结算，省略空的普通答案", async () => {
     const time = new Date().toISOString();
     const signed = {

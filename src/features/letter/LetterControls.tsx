@@ -1,5 +1,5 @@
 import { uiCopy } from "@/config/ui-copy";
-import type { LetterVariant } from "@/domain/letter/types";
+import { isLiteraryVariant, type LetterVariant } from "@/domain/letter/types";
 import type { LetterSwipeAxis } from "@/features/letter/letterPagination";
 import { BookOpenTextIcon, ArrowLeftIcon } from "@phosphor-icons/react";
 import type { ReactNode } from "react";
@@ -38,7 +38,9 @@ export function LetterControls({
   const variantCopy = uiCopy.letterExperience.variants[variant];
   const pageNumber = pageIndex + 1;
   const formatPage = (page: number) =>
-    variant === "editorial" ? String(page).padStart(2, "0") : page;
+    variant === "editorial" || isLiteraryVariant(variant)
+      ? String(page).padStart(2, "0")
+      : page;
 
   return (
     <footer className="letter-controls">

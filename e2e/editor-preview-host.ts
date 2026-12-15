@@ -39,6 +39,7 @@ export async function editorPreviewHost(
     reset = 0,
     theme = "light",
     state = "unread",
+    paused = false,
   ) => {
     await page.evaluate(
       (payload: string) =>
@@ -53,6 +54,7 @@ export async function editorPreviewHost(
         reset,
         theme,
         state,
+        paused,
         draft,
       }),
     );

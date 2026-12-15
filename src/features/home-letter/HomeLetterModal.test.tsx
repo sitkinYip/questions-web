@@ -13,6 +13,7 @@ import { OverlayProvider } from "@/components/ui/OverlayProvider";
 import { uiCopy } from "@/config/ui-copy";
 import { makeHomeLetter } from "@/test/game-fixtures";
 import { HomeLetterModal } from "./HomeLetterModal";
+import { useLetterLottie } from "./useLetterLottie";
 
 const lottie = vi.hoisted(() => ({
   imported: vi.fn(),
@@ -22,6 +23,9 @@ vi.mock("lottie-web/build/player/lottie_light", () => {
   lottie.imported();
   return { default: { loadAnimation: lottie.loadAnimation } };
 });
+vi.mock("lottie-web/build/player/lottie_light_canvas", () => ({
+  default: { loadAnimation: lottie.loadAnimation },
+}));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -32,21 +36,35 @@ afterEach(() => {
   delete document.documentElement.dataset.theme;
 });
 
-function renderLetter(letter: GameHomeLetter, onAction = vi.fn()) {
-  return render(
+function TestLetter({
+  letter,
+  onAction = vi.fn(),
+  total = 2,
+}: {
+  letter: GameHomeLetter;
+  onAction?: (action: string) => void;
+  total?: number;
+}) {
+  const { player } = useLetterLottie(letter);
+  return (
     <MemoryRouter>
       <OverlayProvider>
         <HomeLetterModal
           letter={letter}
+          player={player}
           open
           position={1}
-          total={2}
+          total={total}
           onAction={onAction}
           onExitComplete={vi.fn()}
         />
       </OverlayProvider>
-    </MemoryRouter>,
+    </MemoryRouter>
   );
+}
+
+function renderLetter(letter: GameHomeLetter, onAction = vi.fn()) {
+  return render(<TestLetter letter={letter} onAction={onAction} />);
 }
 
 const lottieLetter = makeHomeLetter({
@@ -68,6 +86,8 @@ function mockAnimation() {
   const events = new Map<string, () => void>();
   const instance = {
     play: vi.fn(),
+    pause: vi.fn(),
+    resize: vi.fn(),
     goToAndStop: vi.fn(),
     destroy: vi.fn(),
     addEventListener: (name: string, handler: () => void) =>
@@ -88,13 +108,14 @@ it.each([
   ["welcome", "auto"],
   ["invitation", "dark"],
   ["announcement", "light"],
+  ["immersive", "auto"],
 ] as const)(
-  "使用 %s 模板和 %s 主题，展示标题和等宽队列序号",
+  "使用 %s 模板和 %s 主题，队列位置只作为弹窗读屏描述",
   async (template, themeMode) => {
     document.documentElement.dataset.theme =
       themeMode === "dark" ? "light" : "dark";
     const letter = makeHomeLetter({ template, themeMode });
-    renderLetter(letter);
+    const view = render(<TestLetter letter={letter} total={3} />);
     const dialog = await screen.findByRole("dialog", { name: letter.title });
     expect(dialog).toHaveAttribute("data-home-letter-template", template);
     if (themeMode === "auto")
@@ -109,13 +130,31 @@ it.each([
     expect(
       within(dialog).getByRole("heading", { name: letter.title }),
     ).toBeInTheDocument();
-    expect(within(dialog).getByText("1 / 2").parentElement).toHaveClass(
-      "tabular-nums",
-    );
+    expect(dialog).toHaveAccessibleDescription("第 1 封，共 3 封");
+    expect(within(dialog).getByText("第 1 封，共 3 封")).toHaveClass("sr-only");
+    expect(within(dialog).queryByText(/\d+\s*\/\s*\d+/)).toBeNull();
+    expect(dialog.querySelector(".home-letter__counter")).toBeNull();
     expect(dialog.querySelector(".home-letter__hero")).toBeNull();
     expect(lottie.imported).not.toHaveBeenCalled();
+    view.rerender(<TestLetter letter={letter} total={1} />);
+    expect(dialog).not.toHaveAccessibleDescription();
+    expect(dialog).not.toHaveAttribute("aria-describedby");
+    expect(within(dialog).queryByText(/第 .* 封，共 .* 封/)).toBeNull();
+    expect(within(dialog).queryByText(/\d+\s*\/\s*\d+/)).toBeNull();
   },
 );
+
+it("单封信省略排队描述，欢迎信无副说明时不留空底栏", () => {
+  const letter = makeHomeLetter({ subtitle: "" });
+  const view = render(<TestLetter letter={letter} total={1} />);
+  expect(screen.getByRole("dialog")).not.toHaveAccessibleDescription();
+  expect(document.querySelector(".home-letter__footer-note")).toBeNull();
+  view.rerender(<TestLetter letter={letter} total={3} />);
+  expect(screen.getByRole("dialog")).toHaveAccessibleDescription(
+    "第 1 封，共 3 封",
+  );
+  expect(document.querySelector(".home-letter__footer-note")).toBeNull();
+});
 
 it("为主图、正文高亮、链接、图片和视频复用媒体查看器与富文本", async () => {
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
@@ -273,7 +312,17 @@ it("减少动画时停在首帧，响应系统设置变化", async () => {
 it.each([
   ["无效 JSON", () => new Response("{坏数据")],
   ["结构无效", () => Response.json({ layers: [] })],
-  ["数据超限且未声明长度", () => new Response(" ".repeat(1024 * 1024 + 1))],
+  [
+    "数据超限且未声明长度",
+    () => new Response(" ".repeat(10 * 1024 * 1024 + 1)),
+  ],
+  [
+    "声明超限",
+    () =>
+      new Response(JSON.stringify(animationData), {
+        headers: { "Content-Length": String(10 * 1024 * 1024 + 1) },
+      }),
+  ],
 ])("%s 时降级为海报", async (_condition, response) => {
   const fetcher = vi.fn(async () => response());
   vi.stubGlobal("fetch", fetcher);
@@ -297,4 +346,179 @@ it("播放器报错且未配置海报时，隐藏主视觉并销毁实例", asyn
   trigger("error");
   expect(document.querySelector(".home-letter__hero")).not.toBeVisible();
   expect(instance.destroy).toHaveBeenCalledOnce();
+});
+
+it("静帧加载前有星环，静帧就绪后优先展示，纯动效和静帧都失败才允许跳过强制信", async () => {
+  const { trigger } = mockAnimation();
+  const action = vi.fn();
+  renderLetter(
+    {
+      ...lottieLetter,
+      template: "immersive",
+      hideTitle: true,
+      content: "",
+      subtitle: "",
+      badgeText: "",
+      dismissible: false,
+    },
+    action,
+  );
+  await waitFor(() => expect(lottie.loadAnimation).toHaveBeenCalledOnce());
+  const poster = document.querySelector(".home-letter__hero img")!;
+  expect(
+    screen.getByRole("status").querySelector(".star-ring-loader"),
+  ).not.toBeNull();
+  fireEvent.load(poster);
+  expect(poster).toBeVisible();
+  expect(document.querySelector(".home-letter__loading")).toBeNull();
+  expect(screen.getByRole("button", { name: /跳过等待/ })).toBeEnabled();
+  trigger("data_failed");
+  expect(poster).toBeVisible();
+  expect(screen.queryByRole("button", { name: /关闭首页信/ })).toBeNull();
+  fireEvent.error(poster);
+  expect(screen.getByRole("status")).toHaveTextContent("动效暂时无法播放");
+  fireEvent.click(screen.getByRole("button", { name: "关闭首页信" }));
+  expect(action).toHaveBeenCalledExactlyOnceWith("skip");
+});
+
+it("无框舞台隐藏可见标题和空按钮，保留读屏名，过滤正文点击与滚动手势", async () => {
+  const action = vi.fn();
+  const letter = makeHomeLetter({
+    template: "immersive",
+    hideTitle: true,
+    themeMode: "light",
+    buttonText: "",
+  });
+  renderLetter(letter, action);
+  const dialog = await screen.findByRole("dialog", { name: letter.title });
+  for (const node of [dialog, dialog.closest(".home-letter-overlay")]) {
+    expect(node).toHaveAttribute("data-home-letter-template", "immersive");
+    expect(node).toHaveAttribute("data-home-letter-theme", "light");
+  }
+  expect(dialog.querySelector(".home-letter__title")).toBeNull();
+  expect(dialog.querySelector(".home-letter__cta")).toBeNull();
+  const stage = dialog.querySelector(".home-letter__stage")!;
+  fireEvent.click(screen.getByText(letter.content));
+  fireEvent.pointerDown(stage, { button: 0, clientX: 20 });
+  fireEvent.scroll(screen.getByRole("region"));
+  fireEvent.click(stage, { detail: 1, clientX: 20 });
+  expect(action).not.toHaveBeenCalled();
+  fireEvent.click(stage);
+  expect(action).toHaveBeenCalledExactlyOnceWith("dismiss");
+});
+
+it.each([{ dismissible: false }, { actionUrl: "/rewards" }])(
+  "沉浸信 %o 保留确认入口",
+  async (override) => {
+    const action = vi.fn();
+    renderLetter(
+      makeHomeLetter({ template: "immersive", buttonText: "", ...override }),
+      action,
+    );
+    const button = await screen.findByRole("button", { name: "确认" });
+    if ("dismissible" in override)
+      fireEvent.click(document.querySelector(".home-letter__stage")!);
+    fireEvent.click(button);
+    expect(action).toHaveBeenCalledExactlyOnceWith("cta");
+  },
+);
+
+it("纯动效使用限倍率 Canvas，海报和动效均失败时给出可见降级", async () => {
+  vi.stubGlobal("devicePixelRatio", 3);
+  const { trigger, instance } = mockAnimation();
+  renderLetter({
+    ...lottieLetter,
+    template: "immersive",
+    hideTitle: true,
+    content: "",
+    badgeText: "",
+    subtitle: "",
+  });
+  await waitFor(() =>
+    expect(lottie.loadAnimation).toHaveBeenCalledWith(
+      expect.objectContaining({
+        renderer: "canvas",
+        rendererSettings: { dpr: 2, clearCanvas: false },
+      }),
+    ),
+  );
+  expect(document.querySelector(".home-letter")).toHaveAttribute(
+    "data-pure-lottie",
+    "true",
+  );
+  expect(document.querySelector(".home-letter__hero")).toHaveStyle({
+    "--lottie-ratio": String(4 / 3),
+  });
+  fireEvent.error(document.querySelector(".home-letter__hero img")!);
+  trigger("data_failed");
+  expect(await screen.findByRole("status")).toHaveTextContent(
+    "动效暂时无法播放",
+  );
+  expect(instance.destroy).toHaveBeenCalledOnce();
+});
+
+it("下载中切换循环和模板复用同一请求，只有最新配置创建播放器", async () => {
+  mockAnimation();
+  let finish!: (response: Response) => void;
+  const pending = new Promise<Response>((resolve) => {
+    finish = resolve;
+  });
+  const fetcher = vi.fn<typeof fetch>(() => pending);
+  vi.stubGlobal("fetch", fetcher);
+  const view = renderLetter(lottieLetter);
+  await waitFor(() => expect(fetcher).toHaveBeenCalledOnce());
+  const signal = fetcher.mock.calls[0][1]?.signal;
+  const updated = { ...lottieLetter, heroLoop: false };
+  view.rerender(<TestLetter letter={updated} />);
+  view.rerender(<TestLetter letter={{ ...updated, template: "immersive" }} />);
+  expect(signal?.aborted).toBe(false);
+  await act(async () => finish(Response.json(animationData)));
+  await waitFor(() =>
+    expect(lottie.loadAnimation).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ renderer: "canvas", loop: false }),
+    ),
+  );
+  expect(fetcher).toHaveBeenCalledOnce();
+});
+
+it("普通模板允许 10 MiB Canvas，换源和循环重置海报及就绪状态，文案修改保留实例", async () => {
+  const { trigger, instance } = mockAnimation();
+  const payload = JSON.stringify(animationData).padEnd(10 * 1024 * 1024);
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(payload)),
+  );
+  const props = { ...lottieLetter, heroUrl: "/one", heroPosterUrl: "/still" };
+  const view = renderLetter(props);
+  await waitFor(() =>
+    expect(lottie.loadAnimation).toHaveBeenCalledWith(
+      expect.objectContaining({ renderer: "canvas" }),
+    ),
+  );
+  fireEvent.error(document.querySelector(".home-letter__hero img")!);
+  trigger("DOMLoaded");
+  view.rerender(<TestLetter letter={{ ...props, title: "修改" }} />);
+  expect(fetch).toHaveBeenCalledTimes(1);
+  for (const change of [
+    { heroUrl: "/two" },
+    { heroUrl: "/two", heroLoop: false },
+  ]) {
+    view.rerender(<TestLetter letter={{ ...props, ...change }} />);
+    expect(document.querySelector(".home-letter__hero img")).toHaveAttribute(
+      "src",
+      "/still",
+    );
+    expect(document.querySelector(".home-letter__lottie")).toHaveAttribute(
+      "data-ready",
+      "false",
+    );
+    await waitFor(() =>
+      expect(lottie.loadAnimation).toHaveBeenCalledTimes(
+        change.heroLoop === false ? 3 : 2,
+      ),
+    );
+    trigger("DOMLoaded");
+  }
+  expect(instance.destroy).toHaveBeenCalledTimes(2);
+  expect(fetch).toHaveBeenCalledTimes(2);
 });

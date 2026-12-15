@@ -28,6 +28,7 @@ run("pnpm", [
   "e2e/music-control.spec.ts",
   "e2e/bless-flow.spec.ts",
   "e2e/motion.spec.ts",
+  "e2e/home-letters.spec.ts",
   "--project=mobile-webkit",
 ]);
 run("pnpm", ["format:check"]);

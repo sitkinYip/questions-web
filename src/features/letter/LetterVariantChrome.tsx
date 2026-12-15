@@ -1,6 +1,7 @@
 import { useId } from "react";
 import { uiCopy } from "@/config/ui-copy";
 import type { Letter, LetterVariant } from "@/domain/letter/types";
+import { CeladonSeal, LetterPostmark, NocturneMoon } from "./LetterLiteraryArt";
 
 const starPath =
   "M 140 50 Q 145 128 202 140 Q 145 152 140 230 Q 135 152 78 140 Q 135 128 140 50 Z";
@@ -117,6 +118,9 @@ export function LetterCornerMarks() {
 export function LetterPaperDecoration({ variant }: { variant: LetterVariant }) {
   const frame = <div className="letter-paper-frame" aria-hidden="true" />;
   switch (variant) {
+    case "celadon":
+    case "postmark":
+      return <div className="letter-paper-art" aria-hidden="true" />;
     case "aurora":
       return (
         <div className="letter-paper-art" aria-hidden="true">
@@ -142,6 +146,25 @@ export function LetterPaperDecoration({ variant }: { variant: LetterVariant }) {
   }
 }
 
+function LetterHeaderMark({ letter }: { letter: Letter }) {
+  switch (letter.variant) {
+    case "celadon":
+      return (
+        <span className="letter-celadon-rule" aria-hidden="true">
+          <CeladonSeal title={letter.title} seal={letter.coverMeta?.seal} />
+        </span>
+      );
+    case "nocturne":
+      return <NocturneMoon />;
+    case "postmark":
+      return <LetterPostmark coverMeta={letter.coverMeta} />;
+    case "editorial":
+      return <span className="letter-editorial-rule" aria-hidden="true" />;
+    default:
+      return <LetterStar className="letter-header-star" />;
+  }
+}
+
 export function LetterPaperHeader({ letter }: { letter: Letter }) {
   const { variant, title, description } = letter;
   const copy = uiCopy.letterExperience;
@@ -157,16 +180,12 @@ export function LetterPaperHeader({ letter }: { letter: Letter }) {
 
   return (
     <header className="letter-variant-header">
-      {variant === "editorial" ? (
-        <span className="letter-editorial-rule" aria-hidden="true" />
-      ) : (
-        <LetterStar className="letter-header-star" />
-      )}
+      <LetterHeaderMark letter={letter} />
       <h1>{title || copy.untitled}</h1>
       {description && (
         <span className="letter-header-description">{description}</span>
       )}
-      {variant === "celestial" && (
+      {(variant === "celestial" || variant === "nocturne") && (
         <span className="letter-celestial-divider" aria-hidden="true">
           <span />
         </span>

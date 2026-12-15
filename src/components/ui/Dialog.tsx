@@ -20,6 +20,8 @@ interface AppDialogProps {
   accessibleTitle: string;
   accessibleDescription?: string;
   overlayClassName: string;
+  overlayData?: Record<`data-${string}`, string | undefined>;
+  manageFocus?: boolean;
   contentClassName: string;
   contentData?: Record<`data-${string}`, string | undefined>;
   closeOnEscape?: boolean;
@@ -37,6 +39,8 @@ export function AppDialog({
   accessibleTitle,
   accessibleDescription,
   overlayClassName,
+  overlayData,
+  manageFocus = true,
   contentClassName,
   contentData,
   closeOnEscape = true,
@@ -94,12 +98,12 @@ export function AppDialog({
       });
       return;
     }
-    if (shown.current) {
+    if (manageFocus && shown.current) {
       const target = lastFocus.current;
       if (target?.isConnected) target.focus({ preventScroll: true });
     }
     shown.current = true;
-  }, [present, suspended, visible]);
+  }, [manageFocus, present, suspended, visible]);
   const returnFocusRef = useRef<HTMLElement | null>(null);
   const life = useRef({ present, active });
   useLayoutEffect(() => {
@@ -138,19 +142,25 @@ export function AppDialog({
     ? {}
     : { "aria-describedby": undefined };
 
-  if (!present) return null;
+  if (!present || (!manageFocus && !active)) return null;
+  // Radix's modal focus trap also refocuses on DOM mutations (e.g. a
+  // loaded poster). An embedded renderer must leave focus with its host.
+  const Overlay = manageFocus ? Dialog.Overlay : "div";
 
   return (
     <Dialog.Root
-      modal={active}
+      modal={active && manageFocus}
       open={visible}
       onOpenChange={(nextOpen) => {
         if (!nextOpen && visible) onOpenChange(false);
       }}
     >
       <Dialog.Portal forceMount>
-        <Dialog.Overlay
-          forceMount
+        <Overlay
+          {...overlayData}
+          {...(manageFocus
+            ? { forceMount: true as const }
+            : { "data-state": visible ? "open" : "closed" })}
           className={overlayClassName}
           data-resumed={resumed && visible ? "true" : undefined}
           data-motion-overlay
@@ -192,7 +202,7 @@ export function AppDialog({
             className={contentClassName}
             {...descriptionProps}
             onOpenAutoFocus={(event) => {
-              if (!visible) {
+              if (!visible || !manageFocus) {
                 event.preventDefault();
                 return;
               }
@@ -214,7 +224,7 @@ export function AppDialog({
             }}
             onCloseAutoFocus={(event) => {
               event.preventDefault();
-              if (life.current.present) return;
+              if (life.current.present || !manageFocus) return;
               const target = returnFocusRef.current;
               if (target?.isConnected) target.focus({ preventScroll: true });
               else
@@ -280,7 +290,7 @@ export function AppDialog({
             )}
             {children}
           </Dialog.Content>
-        </Dialog.Overlay>
+        </Overlay>
       </Dialog.Portal>
     </Dialog.Root>
   );

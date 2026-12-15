@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { letterCoverMetaSchema } from "@/api/letter.schema";
 import { uiCopy } from "@/config/ui-copy";
 import { sanitizeMediaUrl } from "@/domain/content/parser";
 import { letterVariants } from "@/domain/letter/types";
@@ -25,6 +26,7 @@ export const gameNarrativeSchema = z.discriminatedUnion("kind", [
         variant: z.enum(letterVariants),
         description: z.string().optional(),
         hintText: z.string().optional(),
+        coverMeta: letterCoverMetaSchema,
         paragraphs: z.array(
           z.object({
             content: z.string(),
@@ -46,8 +48,8 @@ export const gameNarrativeSchema = z.discriminatedUnion("kind", [
       .transform((payload) => ({
         ...payload,
         hintText:
-          payload.hintText ??
-          uiCopy.letterExperience.variants[payload.variant]?.openHint ??
+          payload.hintText?.trim() ||
+          uiCopy.letterExperience.variants[payload.variant]?.openHint ||
           uiCopy.gameNarrativePage.openHint,
       })),
   }),

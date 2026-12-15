@@ -94,6 +94,7 @@ export class GameApiError extends Error {
   }
 }
 interface GameRequestOptions<T> {
+  headers?: Record<string, string>;
   method?: string;
   body?: unknown;
   signal?: AbortSignal;
@@ -168,6 +169,7 @@ async function gameRequestAttempt<T>(
         method: options.method || "GET",
         headers: {
           Accept: "application/json",
+          ...options.headers,
           ...(token ? { Authorization: token } : {}),
           ...(options.body && !form
             ? { "Content-Type": "application/json" }
@@ -272,7 +274,13 @@ export const gameApi = {
   me: (signal?: AbortSignal) =>
     gameRequest("/me", { signal, schema: gamePlayerSchema }),
   home: (signal?: AbortSignal) =>
-    gameRequest("/home", { signal, schema: gameHomeSchema }),
+    gameRequest("/home", {
+      signal,
+      schema: gameHomeSchema,
+      headers: {
+        "X-Home-Letter-Templates": "welcome,invitation,announcement,immersive",
+      },
+    }),
   ackHomeLetter: (
     id: string,
     body: { action: HomeLetterAckResult["lastAction"]; requestId: string },

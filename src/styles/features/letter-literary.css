@@ -1,0 +1,650 @@
+.letter-page--literary {
+  --font-display: var(--letter-serif);
+  --letter-title-font: var(--font-display);
+  --letter-body-font: var(--font-display);
+  --letter-title-weight: 600;
+  --letter-title-spacing: 0.05em;
+  --letter-line-height: 1.92;
+  --letter-paragraph-gap: 18px;
+  --letter-sheet-radius: 12px;
+  --letter-header-bottom: 16px;
+  padding-inline: max(18px, env(safe-area-inset-left))
+    max(18px, env(safe-area-inset-right));
+  color-scheme: light;
+  background: var(--letter-canvas-wash);
+}
+
+.letter-page--literary .letter-return {
+  left: max(24px, env(safe-area-inset-left));
+  top: calc(var(--letter-top-inset) - 6px);
+  min-height: 44px;
+  --letter-pill-surface: var(--letter-control-surface);
+}
+
+.letter-page--literary.is-sealed:not(.letter-postmark) {
+  align-content: center;
+  grid-auto-rows: minmax(
+    min(650px, 100dvh - 128px, (100vw - 48px) * 1.855),
+    max-content
+  );
+}
+
+.letter-page--literary :is(.letter-cover, .letter-paper) {
+  border-radius: var(--letter-sheet-radius);
+  box-shadow: 0 14px 36px var(--letter-shadow);
+}
+
+.letter-page--literary .letter-cover {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  width: min(calc(100% - 12px), 366px);
+  min-width: 0;
+  align-self: stretch;
+  aspect-ratio: auto;
+  padding: 40px clamp(26px, 10vw, 38px);
+  background: var(--letter-cover-wash);
+  text-align: start;
+}
+
+.letter-page--literary .letter-cover::before {
+  inset: 12px;
+  border-color: color-mix(in srgb, var(--letter-paper-edge) 72%, transparent);
+  border-radius: 7px;
+}
+
+.letter-page--literary .letter-cover-title {
+  font-size: clamp(23px, 7.2vw, 27px);
+  line-height: 1.32;
+  letter-spacing: 0.06em;
+}
+
+.letter-page--literary
+  :is(
+    .letter-cover-description,
+    .letter-header-description,
+    .letter-voice-status
+  ) {
+  color: var(--letter-secondary);
+  letter-spacing: 0.03em;
+}
+
+.letter-page--literary .letter-cover-description {
+  font-size: 13.5px;
+  line-height: 1.65;
+}
+
+.letter-cover-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.letter-page--literary .letter-cover-hint {
+  align-self: center;
+  flex-shrink: 0;
+  max-width: 70%;
+  padding: 8px 22px;
+  color: var(--letter-paper-surface);
+  font-size: 13.5px;
+  font-weight: 500;
+  letter-spacing: 0.08em;
+  background: var(--letter-accent);
+  border-color: var(--letter-accent);
+}
+
+.letter-cover-note,
+.letter-celadon-slip > span,
+.letter-postal-lead,
+.letter-postal-route > span {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.letter-cover-note {
+  max-inline-size: 44%;
+  color: var(--letter-muted);
+  font: 12px var(--font-display);
+  letter-spacing: 0.1em;
+}
+
+.letter-picture {
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  place-items: center;
+  color: var(--letter-accent);
+  background: var(--letter-picture-wash, transparent);
+  border-radius: 2px;
+}
+
+.letter-picture > :not(.letter-nocturne-moon) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.letter-page--literary .letter-reader {
+  gap: 10px;
+}
+
+.letter-page--literary .letter-paper {
+  padding: 28px 25px 18px;
+  background: var(--letter-paper-wash, var(--letter-paper-surface));
+}
+
+.letter-page--literary .letter-paper-image {
+  opacity: 0.07;
+}
+
+.letter-page--literary .letter-variant-header {
+  gap: 8px;
+  justify-items: start;
+  text-align: start;
+}
+
+.letter-page--literary .letter-paper h1 {
+  line-height: 1.3;
+}
+
+.letter-page--literary .letter-paragraphs {
+  padding-block: 34px 10px;
+}
+
+.letter-page--literary .letter-paragraphs p {
+  min-height: 1lh;
+  margin: 0;
+  letter-spacing: 0.035em;
+}
+
+.letter-page--literary .letter-paragraphs p + p {
+  margin-top: var(--letter-paragraph-gap);
+}
+
+.letter-page--literary .letter-paragraphs .letter-align-bottom {
+  color: var(--letter-secondary);
+  font-size: 14px;
+  letter-spacing: 0.06em;
+}
+
+.letter-page--literary .letter-cursor {
+  margin-inline: 0 -0.08em;
+}
+
+.letter-page--literary .letter-controls {
+  gap: 0;
+  padding: 1px 12px;
+  border-radius: 14px;
+  box-shadow: none;
+}
+
+.letter-page--literary .letter-page-navigation {
+  padding-bottom: 0;
+  border: 0;
+}
+
+.letter-page--literary .letter-page-navigation > span {
+  color: var(--letter-secondary);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  letter-spacing: 0.08em;
+}
+
+.letter-page--literary .letter-controls button:disabled {
+  opacity: 0.45;
+}
+
+.letter-page--literary .letter-controls .letter-audio {
+  --letter-button-ink: var(--letter-accent);
+  --letter-pill-surface: var(--letter-audio-wash);
+  background: var(--letter-pill-surface);
+}
+
+.letter-page--literary:not([data-desktop]) .letter-controls button {
+  position: relative;
+  padding-inline: 14px;
+  font-size: 12.5px;
+}
+
+.letter-page--literary:not([data-desktop])
+  :is(.letter-controls button, .letter-return) {
+  isolation: isolate;
+  background: transparent;
+  border: 0;
+}
+
+.letter-page--literary:not([data-desktop])
+  :is(.letter-controls button, .letter-return)::before {
+  content: "";
+  position: absolute;
+  inset: 6px 0;
+  z-index: -1;
+  background: var(--letter-pill-surface);
+  border: 1px solid var(--letter-button-edge, var(--letter-keyline));
+  border-radius: inherit;
+}
+
+.letter-page--literary:not([data-desktop])
+  .letter-controls
+  .letter-audio::before {
+  inset: 6px;
+}
+
+.letter-celadon .letter-cover::before {
+  z-index: -1;
+  background: var(--letter-inner-wash);
+}
+
+.letter-celadon-art {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 14px;
+  color: var(--letter-accent);
+}
+
+.letter-celadon-window {
+  width: min(74%, 196px);
+  aspect-ratio: 178 / 212;
+  padding: 8px;
+  border: 1px solid var(--letter-paper-edge);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--letter-pill-surface) 56%, transparent);
+}
+
+.letter-celadon-inscription {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+}
+
+.letter-celadon-slip {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 34px;
+  max-height: 184px;
+  padding: 14px 0 16px;
+  writing-mode: vertical-rl;
+  font: 15px/1.3 var(--font-display);
+  letter-spacing: 0.28em;
+  background: var(--letter-paper-surface);
+  border: 1px solid color-mix(in srgb, currentColor 34%, transparent);
+}
+
+.letter-celadon-slip::before {
+  content: "";
+  flex: none;
+  width: 1px;
+  height: 22px;
+  background: currentColor;
+  opacity: 0.42;
+}
+
+.letter-celadon-seal {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  aspect-ratio: 1;
+  color: var(--letter-accent);
+  font: 13px/1 var(--font-display);
+  border: 1px solid;
+  border-radius: 3px;
+  background: color-mix(in srgb, currentColor 5%, transparent);
+}
+
+.letter-celadon .letter-cover-copy {
+  margin-top: auto;
+  padding-top: 18px;
+  border-top: 1px solid var(--letter-paper-edge);
+  position: relative;
+}
+
+.letter-celadon .letter-cover-copy::before,
+.letter-celadon-rule::before {
+  content: "";
+  width: 30px;
+  height: 2px;
+  background: var(--letter-accent);
+}
+
+.letter-celadon .letter-cover-copy::before {
+  position: absolute;
+  top: -7px;
+  width: 36px;
+}
+
+.letter-celadon .letter-paper {
+  padding-inline: 24px 28px;
+}
+
+.letter-celadon .letter-paper-art {
+  inset: 20px 14px 20px auto;
+  width: 1px;
+  background: linear-gradient(
+    transparent,
+    var(--letter-paper-edge) 10% 90%,
+    transparent
+  );
+}
+
+.letter-celadon-rule {
+  display: flex;
+  width: 100%;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.letter-celadon-rule .letter-celadon-seal {
+  width: 22px;
+  font-size: 11px;
+}
+
+.letter-nocturne {
+  color-scheme: dark;
+  --letter-sheet-radius: 18px;
+  --letter-title-weight: 500;
+  --letter-title-spacing: 0.06em;
+  --letter-header-bottom: 0px;
+}
+
+.letter-nocturne .letter-cover {
+  align-items: center;
+  text-align: center;
+}
+
+.letter-nocturne .letter-paper-frame {
+  border-color: var(--letter-halo);
+  border-radius: 12px;
+}
+
+.letter-nocturne .letter-cover::before {
+  border-color: color-mix(in srgb, var(--letter-accent) 16%, transparent);
+  border-radius: 12px;
+}
+
+.letter-nocturne-arch {
+  width: min(82%, 206px);
+  aspect-ratio: 186 / 236;
+  padding: 8px;
+  border: 1px solid var(--letter-rose-edge);
+  border-radius: 999px 999px 4px 4px;
+  background: radial-gradient(
+    circle at 50% 34%,
+    var(--letter-halo),
+    color-mix(in srgb, var(--letter-canvas) 50%, transparent) 72%
+  );
+}
+
+.letter-nocturne-arch .letter-picture {
+  border: 1px solid color-mix(in srgb, var(--letter-accent) 18%, transparent);
+  border-radius: 999px 999px 2px 2px;
+}
+
+.letter-nocturne-moon {
+  color: var(--letter-accent);
+  max-width: 100%;
+}
+
+.letter-nocturne .letter-cover-title {
+  font-size: clamp(22px, 7vw, 26px);
+}
+
+.letter-nocturne .letter-cover-hint {
+  padding-inline: 26px;
+  color: var(--letter-title-ink);
+  border-color: color-mix(in srgb, var(--letter-accent) 62%, transparent);
+  background: color-mix(in srgb, var(--letter-accent) 14%, transparent);
+}
+
+.letter-nocturne .letter-variant-header {
+  gap: 7px;
+  justify-items: center;
+  text-align: center;
+  border: 0;
+}
+
+.letter-nocturne .letter-celestial-divider {
+  --letter-paper-edge: var(--letter-rose-edge);
+  margin: 8px 0 3px;
+}
+
+.letter-nocturne .letter-celestial-divider > span {
+  background: transparent;
+  border: 1px solid;
+}
+
+.letter-nocturne .letter-voice-status {
+  text-align: center;
+}
+
+.letter-postmark {
+  --letter-sheet-radius: 6px;
+  --letter-line-height: 31px;
+  --letter-paragraph-gap: var(--letter-line-height);
+}
+
+.letter-postal-stage {
+  width: min(100%, 336px);
+  container-type: inline-size;
+  display: grid;
+  gap: 28px;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.letter-postal-lead {
+  text-align: center;
+  font: 12.5px var(--font-display);
+  letter-spacing: 0.22em;
+  color: var(--letter-accent);
+  opacity: 0.72;
+}
+
+.letter-postal-lead::after {
+  content: "";
+  display: block;
+  width: 1px;
+  height: 22px;
+  margin: 8px auto 0;
+  opacity: 0.35;
+  background: linear-gradient(currentColor, transparent);
+}
+
+.letter-postcard-stack {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  min-height: calc(100cqw / 1.35);
+}
+
+.letter-postcard-stack::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--letter-paper-raised);
+  border: 1px solid var(--letter-paper-edge);
+  border-radius: 4px;
+  transform: rotate(-2.2deg) translate(-4px, 6px);
+  box-shadow: 0 10px 26px var(--letter-shadow);
+}
+
+.letter-postmark .letter-cover {
+  width: 100%;
+  gap: 15px;
+  padding: 22px 18px 20px 20px;
+  border-radius: 4px;
+  background:
+    var(--letter-airmail) top / 100% 4px no-repeat,
+    var(--letter-airmail) bottom / 100% 4px no-repeat,
+    var(--letter-cover-wash);
+  box-shadow:
+    0 18px 40px var(--letter-shadow),
+    0 2px 6px var(--letter-shadow);
+}
+
+.letter-postmark .letter-cover::before {
+  content: none;
+}
+
+.letter-postal-heading {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 54px;
+  min-height: 82px;
+}
+
+.letter-postal-route {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  align-content: start;
+  gap: 7px;
+  padding-top: 2px;
+  color: var(--letter-secondary);
+  font-size: 11px;
+  letter-spacing: 0.08em;
+}
+
+.letter-postal-route > span:first-child {
+  padding: 2px 7px;
+  font-size: 10px;
+  letter-spacing: 0.16em;
+  color: var(--letter-accent);
+  border: 1px solid color-mix(in srgb, currentColor 42%, transparent);
+  border-radius: 2px;
+}
+
+.letter-postage {
+  position: relative;
+  width: 60px;
+  height: 74px;
+  padding: 4px;
+  border: 1.5px dashed color-mix(in srgb, var(--letter-accent) 36%, transparent);
+  background: var(--letter-pill-surface);
+  box-shadow: 0 2px 6px var(--letter-shadow);
+}
+
+.letter-postage .letter-picture {
+  border: 1px solid color-mix(in srgb, var(--letter-accent) 28%, transparent);
+  border-radius: 0;
+}
+
+.letter-postmark-seal {
+  position: absolute;
+  width: 60px;
+  left: -48px;
+  bottom: -12px;
+  transform: rotate(-11deg);
+  color: var(--letter-accent);
+  font-family: var(--font-display);
+  opacity: 0.48;
+  pointer-events: none;
+}
+
+.letter-postmark .letter-cover-copy {
+  padding-right: 12px;
+  gap: 8px;
+}
+
+.letter-postmark .letter-cover-title {
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--letter-paper-edge);
+  font-size: 23px;
+  line-height: 1.25;
+}
+
+.letter-postmark .letter-cover-description {
+  padding-bottom: 5px;
+  border-bottom: 1px solid var(--letter-rule);
+  font-size: 12.5px;
+  line-height: 1.4;
+}
+
+.letter-postmark .letter-cover-footer {
+  flex-direction: row-reverse;
+}
+
+.letter-postmark .letter-cover-note {
+  font-size: 11px;
+  letter-spacing: 0.16em;
+}
+
+.letter-postmark .letter-cover-hint {
+  min-height: 32px;
+  padding: 6px 17px;
+  font-size: 12.5px;
+  box-shadow: 0 4px 12px
+    color-mix(in srgb, var(--letter-accent) 22%, transparent);
+}
+
+.letter-postmark .letter-paper {
+  padding: 24px 22px 16px 34px;
+}
+
+.letter-postmark .letter-paper-art {
+  background:
+    var(--letter-airmail) top / 100% 3.5px no-repeat,
+    linear-gradient(var(--letter-margin), var(--letter-margin)) left 22px top
+      4px / 1px 100% no-repeat;
+}
+
+.letter-postmark .letter-variant-header {
+  position: relative;
+  padding-right: 58px;
+  min-height: 68px;
+  gap: 5px;
+  border-bottom: 3px double
+    color-mix(in srgb, var(--letter-accent) 28%, transparent);
+}
+
+.letter-variant-header .letter-postmark-seal {
+  inset: 4px 4px auto auto;
+  width: 52px;
+  opacity: 0.28;
+  transform: rotate(8deg);
+}
+
+.letter-postmark .letter-paper h1 {
+  font-size: 22px;
+}
+
+.letter-postmark .letter-paragraphs {
+  padding-block: 12px 10px;
+  background: repeating-linear-gradient(
+      to bottom,
+      transparent 0 calc(var(--letter-line-height) - 1px),
+      var(--letter-rule) 0 var(--letter-line-height)
+    )
+    content-box;
+}
+
+.letter-postmark .letter-paragraphs .letter-align-bottom {
+  color: var(--letter-accent);
+}
+
+.letter-postmark .letter-controls {
+  border-radius: var(--radius-sm);
+}
+
+@media (max-height: 660px) {
+  .letter-page--literary:not(.letter-postmark) .letter-cover {
+    gap: 12px;
+    padding-block: 22px;
+  }
+
+  .letter-nocturne-arch {
+    width: min(78%, 28dvh);
+  }
+
+  .letter-nocturne .letter-variant-header {
+    gap: 2px;
+  }
+}

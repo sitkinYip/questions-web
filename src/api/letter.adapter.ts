@@ -11,11 +11,12 @@ export function adaptLetterRecord(record: LetterRecord): Letter {
     title: record.title ?? undefined,
     description: record.desc ?? undefined,
     hintText:
-      record.hintText ??
-      uiCopy.letterExperience.variants[record.type]?.openHint ??
+      record.hintText?.trim() ||
+      uiCopy.letterExperience.variants[record.type]?.openHint ||
       (record.type === "classical"
         ? uiCopy.letterAdapter.classicalHint
         : uiCopy.letterAdapter.openHint),
+    coverMeta: record.coverMeta ?? undefined,
     paragraphs: record.paragraphConfigList.map((paragraph) => ({
       content: paragraph.content,
       align: paragraph.align,

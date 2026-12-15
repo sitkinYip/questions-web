@@ -1,5 +1,24 @@
 import { z } from "zod";
-import { letterVariants } from "@/domain/letter/types";
+import { letterVariants, type LetterCoverMeta } from "@/domain/letter/types";
+
+const coverText = z
+  .string()
+  .trim()
+  .transform((text) => text || undefined);
+
+export const letterCoverMetaSchema = z
+  .object({
+    badge: coverText,
+    seal: coverText,
+    footer: coverText,
+    lead: coverText,
+    route: coverText,
+    stampCenter: coverText,
+    stampBottom: coverText,
+  } satisfies Record<keyof LetterCoverMeta, typeof coverText>)
+  .partial()
+  .transform((meta) => (Object.values(meta).some(Boolean) ? meta : undefined))
+  .optional();
 
 const paragraphSchema = z.object({
   content: z.string(),
@@ -23,6 +42,7 @@ export const letterRecordSchema = z.object({
   title: z.string().nullish(),
   desc: z.string().nullish(),
   hintText: z.string().nullish(),
+  coverMeta: letterCoverMetaSchema.nullable(),
   paragraphConfigList: z
     .array(paragraphSchema)
     .nullish()

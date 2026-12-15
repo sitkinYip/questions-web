@@ -13,6 +13,7 @@ export function makeHomeLetter(
   return {
     id: "home-welcome",
     template: "welcome",
+    hideTitle: false,
     themeMode: "auto",
     badgeText: "初次启程",
     title: "欢迎来到赴星之约",

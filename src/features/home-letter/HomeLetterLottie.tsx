@@ -1,130 +1,102 @@
-import { useEffect, useRef, useState } from "react";
-import type { AnimationItem } from "lottie-web/build/player/lottie_light";
-import { z } from "zod";
+import { useContext, useLayoutEffect, useRef, type CSSProperties } from "react";
+import { StarRingEmblem } from "@/components/brand/StarRingEmblem";
+import { OverlayContext } from "@/components/ui/overlay-context";
+import type { LetterPlayer } from "./useLetterLottie";
 
-const maxAnimationBytes = 1024 * 1024;
-const animationSchema = z
-  .looseObject({
-    w: z.number().positive(),
-    h: z.number().positive(),
-    fr: z.number().positive(),
-    ip: z.number(),
-    op: z.number(),
-    layers: z.array(z.looseObject({ ty: z.number() })),
-    segments: z.array(z.unknown()).max(0).optional(),
-  })
-  .refine(({ ip, op }) => op - ip >= 1);
-
-async function readAnimation(url: string, signal: AbortSignal) {
-  const response = await fetch(url, { signal, credentials: "omit" });
-  const bytes = Number(response.headers.get("content-length"));
-  if (!response.ok || !response.body || bytes > maxAnimationBytes)
-    throw new Error("无法加载信件动效");
-
-  const reader = response.body.getReader();
-  const decoder = new TextDecoder("utf-8", { fatal: true });
-  let length = 0;
-  let source = "";
-  try {
-    for (
-      let chunk = await reader.read();
-      !chunk.done;
-      chunk = await reader.read()
-    ) {
-      length += chunk.value.byteLength;
-      if (length > maxAnimationBytes) throw new Error("信件动效超出大小上限");
-      source += decoder.decode(chunk.value, { stream: true });
-    }
-    return animationSchema.parse(JSON.parse(source + decoder.decode()));
-  } finally {
-    reader.releaseLock();
-  }
+export interface LottieProps {
+  player: LetterPlayer;
+  poster: string;
+  hasPoster: boolean;
+  onPosterChange: (url: string) => void;
+  pure: boolean;
+  title: string;
 }
 
 export function HomeLetterLottie({
-  src,
+  player,
   poster,
-  loop,
-}: {
-  src: string;
-  poster: string;
-  loop: boolean;
-}) {
+  pure,
+  title,
+  hasPoster,
+  onPosterChange,
+}: LottieProps) {
   const container = useRef<HTMLDivElement>(null);
-  const [ready, setReady] = useState(false);
-  const [posterFailed, setPosterFailed] = useState(false);
-  const hasPoster = poster && !posterFailed;
+  const overlay = useContext(OverlayContext);
+  const visible = !overlay || overlay.activeId === "home-letter";
+  const ready = player.status === "ready";
+  const failed = player.status === "failed" || player.status === "idle";
+  const fallback = pure && failed && !hasPoster;
 
-  useEffect(() => {
-    const stage = container.current;
-    if (!stage || !src) return;
-    const controller = new AbortController();
+  useLayoutEffect(() => {
+    const host = container.current;
+    if (!host || !ready || !visible) return;
+    const { animation, stage, canvas } = player;
+    host.append(stage);
     const motion =
-      typeof window !== "undefined" && typeof window.matchMedia === "function"
+      typeof window.matchMedia === "function"
         ? window.matchMedia("(prefers-reduced-motion: reduce)")
         : null;
-    let animation: AnimationItem | undefined;
-    let loaded = false;
-    const dispose = () => {
-      controller.abort();
-      const instance = animation;
-      animation = undefined;
-      instance?.destroy();
-    };
     const synchronizePlayback = () => {
-      if (!animation || !loaded) return;
       if (motion?.matches) animation.goToAndStop(0, true);
       else animation.play();
     };
-    const fail = () => {
-      if (controller.signal.aborted) return;
-      window.clearTimeout(timeout);
-      dispose();
-      setReady(false);
-    };
-    const timeout = window.setTimeout(fail, 10_000);
+    let observer: ResizeObserver | undefined;
+    if (canvas) {
+      // A detached canvas starts at zero size. Redraw before the first paint.
+      let width = stage.offsetWidth;
+      let height = stage.offsetHeight;
+      if (width && height) animation.resize();
+      if (typeof ResizeObserver !== "undefined") {
+        observer = new ResizeObserver(() => {
+          if (width === stage.offsetWidth && height === stage.offsetHeight)
+            return;
+          width = stage.offsetWidth;
+          height = stage.offsetHeight;
+          if (width && height) animation.resize();
+        });
+        observer.observe(stage);
+      }
+    }
+    synchronizePlayback();
     motion?.addEventListener("change", synchronizePlayback);
-
-    // 限量读取数据，播放器只在有动画的信件中按需加载。
-    void Promise.all([
-      readAnimation(src, controller.signal),
-      import("lottie-web/build/player/lottie_light"),
-    ])
-      .then(([animationData, { default: player }]) => {
-        if (controller.signal.aborted) return;
-        animation = player.loadAnimation({
-          container: stage,
-          renderer: "svg",
-          animationData,
-          autoplay: false,
-          loop,
-        });
-        animation.addEventListener("DOMLoaded", () => {
-          loaded = true;
-          window.clearTimeout(timeout);
-          synchronizePlayback();
-          if (!controller.signal.aborted) setReady(true);
-        });
-        animation.addEventListener("data_failed", fail);
-        animation.addEventListener("error", fail);
-      })
-      .catch(fail);
-
     return () => {
-      window.clearTimeout(timeout);
       motion?.removeEventListener("change", synchronizePlayback);
-      dispose();
+      observer?.disconnect();
+      animation.pause();
+      stage.remove();
     };
-  }, [src, loop]);
+  }, [player, ready, visible]);
 
   return (
     <div
       className="home-letter__hero home-letter__hero--lottie"
-      hidden={!hasPoster && !ready}
-      aria-hidden="true"
+      hidden={!hasPoster && failed && !pure}
+      style={{ "--lottie-ratio": player.ratio } as CSSProperties}
+      data-fallback={fallback || undefined}
+      aria-hidden={ready || hasPoster}
     >
-      {hasPoster && !ready && (
-        <img src={poster} alt="" onError={() => setPosterFailed(true)} />
+      {poster && !ready && (
+        <img
+          key={poster}
+          src={poster}
+          alt=""
+          hidden={!hasPoster}
+          onLoad={() => onPosterChange(poster)}
+          onError={() => onPosterChange("")}
+        />
+      )}
+      {!hasPoster && player.status === "loading" && (
+        <div className="home-letter__loading" role="status">
+          <div aria-hidden="true">
+            <StarRingEmblem />
+          </div>
+          正在加载动效…
+        </div>
+      )}
+      {fallback && (
+        <div className="home-letter__fallback" role="status">
+          <strong>{title}</strong>动效暂时无法播放
+        </div>
       )}
       <div className="home-letter__lottie" ref={container} data-ready={ready} />
     </div>

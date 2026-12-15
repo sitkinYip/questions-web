@@ -18,7 +18,7 @@ import {
   LetterPaperHeader,
   LetterVoiceStatus,
 } from "@/features/letter/LetterVariantChrome";
-import type { Letter } from "@/domain/letter/types";
+import { isLiteraryVariant, type Letter } from "@/domain/letter/types";
 import { playAudio } from "@/shared/media/play-audio";
 import { useExperienceEnvironment } from "@/features/game/ExperienceEnvironment";
 import {
@@ -532,7 +532,15 @@ export function LetterExperience({ letter, returnTo }: LetterExperienceProps) {
   return (
     <main
       data-desktop={isDesktop || undefined}
-      className={`letter-page letter-${letter.variant} ${readerPresent ? "is-open" : "is-sealed"}${variantCopy ? " letter-page--custom" : ""}`}
+      className={[
+        "letter-page",
+        `letter-${letter.variant}`,
+        readerPresent ? "is-open" : "is-sealed",
+        variantCopy && "letter-page--custom",
+        isLiteraryVariant(letter.variant) && "letter-page--literary",
+      ]
+        .filter(Boolean)
+        .join(" ")}
     >
       {!variantCopy && letter.pageBackgroundUrl && (
         <img

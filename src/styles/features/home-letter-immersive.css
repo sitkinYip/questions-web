@@ -1,0 +1,237 @@
+.home-letter-overlay[data-home-letter-template="immersive"] {
+  --motion-y: 0px;
+  --motion-scale: 1;
+  padding: 0;
+  background:
+    radial-gradient(
+      ellipse at 50% 47%,
+      var(--glow-accent-soft),
+      transparent 69%
+    ),
+    var(--letter-backdrop, var(--color-burst-backdrop));
+  backdrop-filter: blur(22px) saturate(145%);
+  -webkit-backdrop-filter: blur(22px) saturate(145%);
+}
+
+.home-letter[data-home-letter-template="immersive"] {
+  --letter-gutter: max(
+    18px,
+    env(safe-area-inset-left),
+    env(safe-area-inset-right)
+  );
+  display: block;
+  width: 100%;
+  height: 100dvh;
+  max-height: none;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+.home-letter__stage {
+  --lottie-max-h: min(52dvh, 460px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: 100%;
+  padding-block: calc(var(--safe-area-top) + 68px)
+    var(--home-letter-safe-bottom);
+  text-align: center;
+}
+
+.home-letter__stage .home-letter__close.ui-button {
+  top: var(--home-letter-safe-top);
+  right: var(--letter-gutter);
+  color: var(--color-text);
+  background: var(--color-glass-floating);
+  border-color: var(--color-border);
+}
+
+.home-letter__stage .home-letter__reading {
+  width: 100%;
+  overflow-x: hidden;
+}
+
+.home-letter__stage .home-letter__hero {
+  width: min(calc(100% - 2 * var(--letter-gutter)), 580px);
+  margin: 0 auto;
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.home-letter__stage .home-letter__hero--image {
+  max-height: min(40dvh, 360px);
+}
+
+.home-letter__stage .home-letter__hero--video {
+  width: min(calc(100% - 2 * var(--letter-gutter)), 72dvh, 620px);
+  border-radius: var(--radius-control);
+}
+
+.home-letter__stage .home-letter__hero--lottie {
+  --lottie-ratio: 1;
+  width: min(100%, calc(var(--lottie-max-h) * var(--lottie-ratio)));
+  max-height: var(--lottie-max-h);
+  aspect-ratio: var(--lottie-ratio);
+}
+
+.home-letter__stage .home-letter__hero--lottie:has(.home-letter__loading) {
+  aspect-ratio: 1;
+  width: min(100%, var(--lottie-max-h));
+}
+
+.home-letter__stage .home-letter__hero--lottie[data-fallback] {
+  width: min(100%, 420px);
+  height: min(56dvh, 320px);
+  aspect-ratio: auto;
+}
+
+.home-letter__lottie canvas {
+  display: block;
+}
+
+.home-letter__loading,
+.home-letter__fallback {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  color: var(--color-text);
+  font-size: 14px;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.home-letter__loading {
+  color: var(--color-text-muted);
+  font-size: 13px;
+}
+
+.home-letter__loading > div {
+  width: min(27vw, 17dvh, 108px);
+  aspect-ratio: 1;
+}
+
+.home-letter__stage .home-letter__loading > div {
+  width: min(38vw, 23dvh, 176px);
+}
+
+.home-letter__fallback strong {
+  color: var(--color-text-strong);
+  font-size: 20px;
+}
+
+.home-letter__stage .home-letter__message {
+  width: min(100%, 660px);
+  margin: auto;
+  padding: 14px var(--letter-gutter);
+  background: radial-gradient(
+    ellipse at center,
+    var(--color-burst-glow-card),
+    transparent 72%
+  );
+}
+
+.home-letter[data-home-letter-template="immersive"]
+  .home-letter__stage
+  .home-letter__header {
+  padding: 0;
+}
+
+.home-letter__stage .home-letter__details {
+  justify-content: center;
+  margin-block: 0 12px;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--color-text);
+}
+
+.home-letter__stage .home-letter__badge {
+  border-radius: var(--radius-round);
+  color: var(--color-accent-text);
+  background: var(--color-accent-soft);
+}
+
+.home-letter[data-home-letter-template="immersive"] .home-letter__title {
+  font-size: clamp(26px, 6.8vw, 38px);
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.home-letter__stage .home-letter__copy {
+  max-width: 32em;
+  margin: auto;
+  padding: 12px 0 0;
+  text-wrap: pretty;
+}
+
+.home-letter__stage .home-letter__footer {
+  flex: none;
+  justify-content: center;
+  padding: 12px var(--letter-gutter);
+  max-width: 100%;
+}
+
+.home-letter__stage .home-letter__cta.ui-button {
+  width: min(78vw, 300px);
+  max-width: 100%;
+  border-radius: var(--radius-round);
+  white-space: normal;
+}
+
+/* Keep the canvas centered independently of the safe-area controls. */
+.home-letter[data-pure-lottie] .home-letter__stage {
+  --lottie-max-h: 90dvh;
+  padding: 0;
+}
+
+.home-letter[data-pure-lottie] .home-letter__stage:has(.home-letter__footer) {
+  --lottie-max-h: 82dvh;
+}
+
+.home-letter[data-pure-lottie] .home-letter__footer {
+  position: absolute;
+  bottom: var(--home-letter-safe-bottom);
+  padding-block: 0;
+}
+
+@media (orientation: landscape) and (max-height: 540px) {
+  .home-letter__stage
+    .home-letter__reading:has(.home-letter__hero:not([hidden])):has(
+      .home-letter__message
+    ) {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    align-items: center;
+    padding-inline: var(--letter-gutter);
+  }
+  .home-letter__stage .home-letter__message {
+    padding-block: 0;
+  }
+  .home-letter__stage .home-letter__footer {
+    padding-bottom: 0;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .home-letter-overlay[data-home-letter-template="immersive"] {
+    --letter-backdrop: var(--color-canvas);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@supports not (
+  (backdrop-filter: blur(22px)) or (-webkit-backdrop-filter: blur(22px))
+) {
+  .home-letter-overlay[data-home-letter-template="immersive"] {
+    --letter-backdrop: var(--color-canvas);
+  }
+}

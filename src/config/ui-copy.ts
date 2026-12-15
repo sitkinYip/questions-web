@@ -25,6 +25,21 @@ const letterVariantCopy: Partial<
     openHint: "启封典藏礼帖",
     voicePlaying: "伴读聆听中",
   },
+  celadon: {
+    label: "青瓷松烟",
+    openHint: "轻展青笺",
+    voicePlaying: "清音伴读中",
+  },
+  nocturne: {
+    label: "暮霭暗香",
+    openHint: "夜灯展信",
+    voicePlaying: "夜读伴声中",
+  },
+  postmark: {
+    label: "远方来邮",
+    openHint: "拆阅来邮",
+    voicePlaying: "留声伴读中",
+  },
 };
 
 const common = {
@@ -907,6 +922,17 @@ export const uiCopy = {
   // src/features/letter/LetterExperience.tsx
   letterExperience: {
     variants: letterVariantCopy,
+    celadonSlip: "星海素笺",
+    sealFallback: "笺",
+    postmark: {
+      lead: "一封跨越山海的来信",
+      tag: "航空邮简",
+      route: "星海驿站 · 亲启",
+      delivery: "星海实寄",
+      station: "星海邮驿",
+      brand: "STARWARD",
+      imprint: "实寄信笺",
+    },
     label: (variant: LetterVariant) =>
       letterVariantCopy[variant]?.label ?? `${variant} letter`,
     back: "← 返回冒险",

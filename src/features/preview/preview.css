@@ -1,9 +1,97 @@
+/* The admin phone viewport can be narrower than 320px inside a drawer. */
+body:has(.preview-lobby) {
+  min-width: 0;
+}
 .editor-preview {
   min-height: 100dvh;
   overflow-wrap: anywhere;
 }
 .editor-preview-status {
   padding: 20px;
+}
+.preview-lobby {
+  position: fixed;
+  inset: 0;
+  padding: 5vh 6vw;
+  color: var(--color-text-strong);
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse at 22% 24%,
+    var(--glow-accent-soft),
+    transparent 62%
+  );
+}
+.preview-lobby__nav,
+.preview-lobby__sessions > div {
+  padding: 18px 22px;
+  background: var(--color-glass-card);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-panel);
+  box-shadow: inset 0 1px 0 var(--color-glass-highlight);
+}
+.preview-lobby__nav {
+  border-radius: var(--radius-round);
+  font-weight: 700;
+}
+.preview-lobby__sessions {
+  display: grid;
+  gap: 16px;
+}
+.preview-lobby__sessions > div {
+  min-height: 17dvh;
+  background:
+    radial-gradient(
+      circle at 83% 50%,
+      var(--color-accent-soft),
+      transparent 36%
+    ),
+    var(--color-glass-card);
+}
+.preview-lobby__sessions > div:first-child {
+  border-color: var(--color-accent-border);
+  background:
+    radial-gradient(
+      circle at 18% 60%,
+      var(--glow-accent-soft),
+      transparent 42%
+    ),
+    var(--color-glass-card);
+}
+@media (min-width: 1100px) {
+  .preview-lobby__sessions {
+    grid-template-columns: 1.35fr 1fr;
+  }
+  .preview-lobby__sessions > div:first-child {
+    grid-row: span 2;
+  }
+}
+.preview-home-feedback {
+  position: relative;
+  display: grid;
+  gap: 12px;
+  justify-items: center;
+  text-align: center;
+  min-height: 100dvh;
+  place-content: center;
+  padding: 24px;
+  color: var(--color-text-strong);
+  background:
+    radial-gradient(
+      ellipse at center,
+      var(--glow-accent-soft),
+      transparent 72%
+    ),
+    var(--color-canvas);
+}
+.preview-home-feedback p {
+  margin: 0 0 8px;
+  overflow-wrap: anywhere;
+}
+.preview-home-feedback p span {
+  display: block;
+  margin-top: 8px;
+  color: var(--color-text);
+  font-size: 14px;
 }
 .editor-preview-letter {
   padding: 24px 16px;

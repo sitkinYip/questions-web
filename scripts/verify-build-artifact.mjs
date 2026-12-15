@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync, existsSync } from "node:fs";
+import { readFileSync, existsSync, readdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { resolve, sep } from "node:path";
 
@@ -155,11 +155,20 @@ for (const url of manifests) {
     "Maskable icon must have its own padded artwork",
   );
 }
-if (mode === "production")
+if (mode === "production") {
   assert(
     !existsSync(resolve(root, "preview/index.html")),
     "Production contains editor entry",
   );
+  for (const file of readdirSync(root, { recursive: true })) {
+    if (file.endsWith(".js"))
+      assert.doesNotMatch(
+        readFileSync(resolve(root, file), "utf8"),
+        /sitkin:preview:(ready|update)/,
+        file,
+      );
+  }
+}
 const info = JSON.parse(readFileSync(resolve(root, "version.json"), "utf8"));
 assert.equal(
   info.commit,

@@ -168,3 +168,48 @@
   color: var(--letter-muted);
   opacity: 1;
 }
+
+.letter-page--literary[data-desktop] .letter-postal-stage {
+  width: 440px;
+}
+
+.letter-postmark[data-desktop] {
+  --letter-line-height: 36px;
+}
+
+.letter-postmark[data-desktop] .letter-cover {
+  padding: 30px;
+}
+
+.letter-postmark[data-desktop] .letter-cover-title {
+  font-size: 27px;
+}
+
+.letter-postmark[data-desktop] .letter-postage {
+  width: 76px;
+  height: 94px;
+}
+
+.letter-page--literary[data-desktop] .letter-paper {
+  padding-inline: 56px;
+}
+
+.letter-page--literary[data-desktop] .letter-controls {
+  --letter-button-edge: color-mix(
+    in srgb,
+    var(--letter-accent) 46%,
+    var(--letter-paper-edge)
+  );
+  border-color: var(--letter-button-edge);
+}
+
+.letter-page--literary[data-desktop]
+  :is(.letter-return, .letter-desktop-return, .letter-page-navigation > span) {
+  color: var(--letter-ink);
+  opacity: 1;
+}
+
+.letter-page--literary[data-desktop]
+  :is(.letter-desktop-guide > p, .letter-desktop-keyboard) {
+  color: var(--letter-secondary);
+}

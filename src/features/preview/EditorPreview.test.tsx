@@ -10,7 +10,12 @@ import {
 import { afterEach, expect, it, vi } from "vitest";
 import { EditorPreview } from "./EditorPreview";
 import { uiCopy } from "@/config/ui-copy";
-import { makeMinigameConfig } from "@/test/game-fixtures";
+import { isLiteraryVariant, letterVariants } from "@/domain/letter/types";
+import { makeHomeLetter, makeMinigameConfig } from "@/test/game-fixtures";
+
+vi.mock("lottie-web/build/player/lottie_light_canvas", () => ({
+  default: { loadAnimation: vi.fn() },
+}));
 
 const originalParent = window.parent;
 const parentWindow = { postMessage: vi.fn() };
@@ -114,6 +119,92 @@ it("recovers from malformed drafts and keeps notification reads in memory", asyn
   expect(storage).not.toHaveBeenCalled();
 });
 
+it("首页信握手、暂停、确认、重播与关闭仅更新模拟状态", async () => {
+  const storage = vi.spyOn(Storage.prototype, "setItem");
+  const fetch = vi.spyOn(window, "fetch");
+  const external = vi.spyOn(window, "open");
+  setup();
+  expect(parentWindow.postMessage).toHaveBeenCalledWith(
+    expect.objectContaining({ kinds: expect.arrayContaining(["home_letter"]) }),
+    "https://vae.sitkin.top",
+  );
+  const value = makeHomeLetter({
+    template: "immersive",
+    actionUrl: "https://example.test/rewards",
+  });
+  const draft = {
+    ...message,
+    state: "queued",
+    draft: { kind: "home_letter", value },
+  };
+  send(draft);
+  expect(await screen.findByText("第 1 封，共 3 封")).toHaveClass("sr-only");
+  expect(screen.queryByText(/1\s*\/\s*3/)).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: value.buttonText }));
+  expect(screen.getByRole("status")).toHaveTextContent(
+    "已模拟跳转至 https://example.test/rewards",
+  );
+  expect(screen.getByRole("status")).toHaveTextContent("队列剩余 2 封");
+  for (const position of [2, 3]) {
+    fireEvent.click(screen.getByRole("button", { name: "继续体验下一封" }));
+    expect(await screen.findByRole("dialog")).toHaveAccessibleDescription(
+      `第 ${position} 封，共 3 封`,
+    );
+    fireEvent.click(screen.getByRole("button", { name: "关闭首页信" }));
+    expect(screen.getByRole("status")).toHaveTextContent(
+      position === 2 ? "队列剩余 1 封" : "已完成三封连弹",
+    );
+  }
+  expect(screen.queryByRole("button", { name: "继续体验下一封" })).toBeNull();
+  fireEvent.click(screen.getByRole("button", { name: "重新弹出预览" }));
+  expect(await screen.findByRole("dialog")).toHaveAccessibleDescription(
+    "第 1 封，共 3 封",
+  );
+  fireEvent.click(await screen.findByRole("button", { name: "关闭首页信" }));
+  expect(screen.getByRole("status")).toHaveTextContent("已模拟关闭");
+  send({ ...draft, state: "single", revision: 2 });
+  expect(await screen.findByRole("dialog")).toBeVisible();
+  expect(screen.getByRole("dialog")).not.toHaveAccessibleDescription();
+  expect(screen.queryByText(/第 . 封，共 . 封/)).toBeNull();
+  send({ ...draft, revision: 3, paused: true });
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(external).not.toHaveBeenCalled();
+  expect(fetch).not.toHaveBeenCalled();
+  expect(storage).not.toHaveBeenCalled();
+});
+
+it("预览跳过静默等待，强制信可在加载时关闭，隐藏时也会取消下载", async () => {
+  const fetcher = vi.fn<typeof fetch>(() => new Promise(() => {}));
+  vi.stubGlobal("fetch", fetcher);
+  setup();
+  const value = makeHomeLetter({
+    template: "immersive",
+    heroType: "lottie",
+    heroUrl: "https://media.example.test/preview-stars.json",
+    dismissible: false,
+  });
+  const draft = {
+    ...message,
+    state: "queued",
+    draft: { kind: "home_letter", value },
+  };
+  send(draft);
+  expect(await screen.findByRole("status")).toHaveTextContent("正在加载动效");
+  expect(
+    document.querySelector(".home-letter__loading .star-ring-loader"),
+  ).not.toBeNull();
+  const close = screen.getByRole("button", { name: /跳过等待/ });
+  fireEvent.click(close);
+  expect(fetcher.mock.calls[0][1]?.signal?.aborted).toBe(true);
+  expect(screen.getByRole("status")).toHaveTextContent("未发送回执");
+  fireEvent.click(screen.getByRole("button", { name: "继续体验下一封" }));
+  expect(await screen.findByRole("status")).toHaveTextContent("正在加载动效");
+  send({ ...draft, revision: 2, paused: true });
+  expect(fetcher.mock.calls[1][1]?.signal?.aborted).toBe(true);
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(fetcher).toHaveBeenCalledTimes(2);
+});
+
 const canvas = vi.hoisted(() => ({ formText: vi.fn(), releaseText: vi.fn() }));
 vi.mock("@/features/bless/canvas-engine", () => ({
   useBlessCanvas: () => canvas,
@@ -166,7 +257,7 @@ function mockNarrativeRuntime() {
   );
   return pause;
 }
-it.each(["modern", "classical", "magic", "aurora", "editorial", "celestial"])(
+it.each(letterVariants)(
   "resets the %s letter and stops audio/typing on every new revision",
   async (variant) => {
     const pause = mockNarrativeRuntime();
@@ -174,7 +265,10 @@ it.each(["modern", "classical", "magic", "aurora", "editorial", "celestial"])(
     const first = narrativeMessage("letter", variant);
     send(first);
     expect(document.querySelector(".letter-page")).toHaveClass("is-sealed");
-    if (variant === "editorial") {
+    expect(document.querySelector(".letter-page")).toHaveClass(
+      `letter-${variant}`,
+    );
+    if (variant === "editorial" || isLiteraryVariant(variant)) {
       expect(document.querySelector(".letter-cover-image")).toHaveAttribute(
         "src",
         "https://assets.example/cover.jpg",
@@ -213,6 +307,53 @@ it.each(["modern", "classical", "magic", "aurora", "editorial", "celestial"])(
     expect(screen.queryByText(/旧文字/)).toBeNull();
   },
 );
+it("预览校验七项封面文案，切换信笺和清空草稿后恢复对应默认值", () => {
+  mockNarrativeRuntime();
+  setup();
+  const update = (revision: number, variant: string, coverMeta: unknown) => {
+    const { draft } = narrativeMessage("letter", variant);
+    send({
+      ...message,
+      revision,
+      draft: {
+        ...draft,
+        value: {
+          ...draft.value,
+          payload: { variant, coverMeta, hintText: "", paragraphs: [] },
+        },
+      },
+    });
+  };
+  update(1, "postmark", { badge: 42 });
+  expect(screen.getByRole("alert")).toHaveTextContent("配置暂时无法预览");
+
+  const custom = {
+    badge: " 岛屿邮简 ",
+    seal: " 𠮷光邮局 ",
+    footer: " 松风落款 ",
+    lead: " 从山海之间寄来 ",
+    route: " 灯塔 · 亲启 ",
+    stampCenter: " ISLAND ",
+    stampBottom: " 海岛专递 ",
+  };
+  update(2, "postmark", custom);
+  expect(screen.getByRole("button", { name: /拆阅来邮/ })).toBeVisible();
+  for (const value of Object.values(custom)) {
+    expect(screen.getByText(value.trim()).textContent).toBe(value.trim());
+  }
+  update(3, "celadon", custom);
+  expect(screen.getByRole("button", { name: /轻展青笺/ })).toBeVisible();
+  expect(screen.getByText("岛屿邮简")).toBeVisible();
+  expect(screen.getByText("𠮷")).toBeVisible();
+  expect(screen.getByText("松风落款")).toBeVisible();
+  expect(screen.queryByText("ISLAND")).toBeNull();
+
+  update(4, "celadon", { badge: "　", seal: "", footer: "\t" });
+  expect(screen.getByText("星海素笺")).toBeVisible();
+  expect(screen.getByText("剧")).toBeVisible();
+  expect(screen.getByText("青瓷松烟")).toBeVisible();
+});
+
 it("returns blessings to the start and cancels the previous audio and sequence", async () => {
   const pause = mockNarrativeRuntime();
   setup();
